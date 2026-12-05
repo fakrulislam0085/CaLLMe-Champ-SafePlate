@@ -1,0 +1,26 @@
+{
+ "label": "MEASURED on Uluhan's Apple M1 (macOS), 5 Dec 2026. Offline smoke test, two enforcement levels. NOT a Wi-Fi-off test.",
+ "script": "safeplate/eval/offline_smoke.py",
+ "steps": [
+  "real YOLO11n-pose + YOLO11n inference on a still photo (12 frames)",
+  "pacing + Live Rhythm render",
+  "plate check against a LOCAL stub on 127.0.0.1 (the real VLM was not running on this machine)"
+ ],
+ "python_level_guard": {
+  "cmd": "python offline_guard.py safeplate/eval/offline_smoke.py",
+  "result": "SMOKE OK; blocked external attempts = 0; local connections = 1",
+  "detail_file": "offline_check_offline_smoke.json",
+  "limit": "only sees Python sockets in this process"
+ },
+ "os_level_block": {
+  "cmd": "sandbox-exec -p '(version 1)(allow default)(deny network-outbound)(allow network-outbound (remote ip \"localhost:*\"))' python safeplate/eval/offline_smoke.py",
+  "result": "SMOKE OK",
+  "control": "same sandbox, connecting to 1.1.1.1:443 -> PermissionError: Operation not permitted (the block is real)",
+  "limit": "kernel blocks this process' outbound traffic except localhost; the Wi-Fi radio stayed on"
+ },
+ "not_done": [
+  "Wi-Fi/Ethernet physically disabled while running the full app with the real VLM (needs the demo laptop; see DEMO.md pre-flight)",
+  "real VLM inference on this machine (no VLM installed here)"
+ ],
+ "measured_at": "2026-12-05 14:08"
+}
