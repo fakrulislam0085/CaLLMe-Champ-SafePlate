@@ -186,5 +186,18 @@ class TestPerception(unittest.TestCase):
         self.assertIn("never downloads", str(cm.exception))
 
 
+
+
+class TestBenchConfigD(unittest.TestCase):
+    def test_benchmark_config_d_is_the_production_default(self):
+        import bench_pipeline
+        from safeplate.vision import VisionConfig
+        v = VisionConfig()
+        self.assertEqual(bench_pipeline.CONFIGS["D"], (v.imgsz, v.det_imgsz, v.det_every))
+        self.assertEqual(bench_pipeline.CONFIGS["D"], (320, 640, 2))
+        for name, cfg in bench_pipeline.CONFIGS.items():
+            self.assertEqual(len(cfg), 3, name)       # every configuration states pose size, detector size and detector cadence
+
+
 if __name__ == "__main__":
     unittest.main()

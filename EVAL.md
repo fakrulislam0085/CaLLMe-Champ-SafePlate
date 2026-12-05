@@ -39,16 +39,19 @@ Caveats: the timer is a deliberately simple baseline and by design cannot react 
 event-driven method; the activity-aware method's own repeat (1 per session) is a real, small cost; and everything depends on the detector actually seeing the gestures.
 What it does show: the reminder count falls by ~85 % on the same sessions, every reminder has a stated cause, and none is spoken while the camera cannot see.
 
-## 3. Live pipeline cost (MEASURED, Apple M1 CPU, `python bench_pipeline.py`) → `evidence/bench_pipeline_arm64_darwin.json`
+## 3. Live pipeline cost (MEASURED, Apple M1 CPU, `python bench_pipeline.py`) → `evidence/bench_pipeline_arm64_darwin.json` (A, B, C, 14:05, Python 3.13) and `evidence/bench_pipeline_D_arm64_darwin.json` + `bench_pipeline_C_rerun_arm64_darwin.json` (D and a re-run of C, 15:48, Python 3.12)
 Emulated 10 fps camera, 20 s per configuration, one worker that always takes the newest frame, still photo 640×480 (compute only). Device: CPU (PyTorch, no GPU).
 
-| Config | Model input | Detector | Processed FPS | Capacity FPS | p50 / p95 latency | Dropped | Peak RSS | CPU cores used |
+| Config | Pose input / detector input | Detector runs | Processed FPS | Capacity FPS | p50 / p95 latency | Dropped | Peak RSS | CPU cores used |
 |---|---:|---|---:|---:|---:|---:|---:|---:|
-| A | 640 px | every frame | 9.9 | 12.9 | 76.6 / 84.6 ms | 1.0 % | 430 MB | 1.67 |
-| B | 320 px | every frame | 10.0 | 29.0 | 34.0 / 35.5 ms | 0.5 % | 216 MB | 0.64 |
-| C (default) | 320 px | every 3rd frame | 10.0 | 32.2 | 25.9 / 47.4 ms | 0.0 % | 152 MB | 0.60 |
+| A (historical) | 640 / 640 px | every frame | 9.9 | 12.9 | 76.6 / 84.6 ms | 1.0 % | 430 MB | 1.67 |
+| B (historical) | 320 / 320 px | every frame | 10.0 | 29.0 | 34.0 / 35.5 ms | 0.5 % | 216 MB | 0.64 |
+| C (historical, the OLD default) | 320 / 320 px | every 3rd frame | 10.0 | 32.2 | 25.9 / 47.4 ms | 0.0 % | 152 MB | 0.60 |
+| C re-run 15:48, Python 3.12 | 320 / 320 px | every 3rd frame | 10.0 | 31.8 | 25.9 / 47.9 ms | 0.5 % | 352 MB | 0.61 |
+| **D (CURRENT default)** | 320 / 640 px | every 2nd frame | 9.8 | 24.1 | 51.3 / 66.3 ms | 2.5 % | 421 MB | 0.85 |
 
-Detector calls over 200 frames: 198 / 199 / 67. C uses about 3× less latency per frame than A and 2.8× less memory. **Not measured:** whether 320 px loses real
+Detector calls over 200 frames: 198 / 199 / 67 (C re-run 66; D 97 over 195 frames). **A, B and C ran the detector at the pose size**; the table now states both sizes. D is the production `VisionConfig` default and a test keeps `bench_pipeline.CONFIGS["D"]` equal to it.
+Reading D honestly: it does more work than C (a 640 px detector on every 2nd frame) and it was chosen for tracking quality after tests on the Snapdragon laptop, not for speed. Its p50 is unstable (a first, unsaved run in a process that had already run C gave 21.9 / 64.4 ms, 0.5 % dropped, 204 MB) because about half of the frames carry a detector call and the median falls between the 'pose only' and 'pose + detector' modes; use p95 (about 65 ms) and capacity (about 24 FPS) instead. The 152 MB peak RSS of C did **not** reproduce today (352 MB, Python 3.12 environment, same torch); peak RSS depends on the Python/torch build and on what the process loaded first, so treat memory numbers as machine- and run-specific. One machine, one still photo. **Not measured:** whether 320 px loses real
 gestures that 640 px sees (needs annotated video), and gesture counts per configuration. Peak RSS is sampled every 50 ms for this process only.
 
 ## 4. Plate check (MEASURED overhead here; QUOTED model numbers)
@@ -59,7 +62,7 @@ gestures that 640 px sees (needs annotated video), and gesture counts per config
 No second language model is called by default, so one plate check is one model call.
 
 Daily compute PROJECTION (arithmetic, not a measurement; assumes 3 meals, 1 plate check each, 30 min live observation at 10 fps): plate ≈ 10 s/day (896 px) vs ≈ 7 s/day (448 px) of model time on Arif's laptop;
-live pipeline ≈ 1399 s/day (C) vs 4136 s/day (A) of compute on this Mac, i.e. about 3× less. These are different machines; do not add them.
+live pipeline ≈ 1399 s/day (historical C) vs 4136 s/day (A) of compute on this Mac, i.e. about 3× less; this projection predates configuration D, so it does not describe the current default (D has a 24 FPS capacity vs C's 32 FPS on this Mac). These are different machines; do not add them.
 
 ## 5. Offline (MEASURED, see `evidence/offline_smoke_os_sandbox.json`)
 `safeplate/eval/offline_smoke.py` runs real pose + detector inference, the rhythm renderers, and a plate check against a local stub: it passes under (a) the Python-level
@@ -67,5 +70,5 @@ guard (0 outside attempts, 1 local connection) and (b) a macOS `sandbox-exec` ru
 with the real VLM and Wi-Fi switched off. Say "no outside connection attempts in our logged runs", never "verified offline", until that is done on the demo laptop.
 
 ## 6. Tests
-`python bite_test.py --selftest` → 82 unit tests pass (pacing, vision geometry, render escaping, rhythm, speech gate, theme, timer comparison); `python plate.py --selftest` → 71 checks pass.
+`python bite_test.py --selftest` → 140 unit tests pass (pacing, vision geometry, render escaping, rhythm, speech gate, theme, timer comparison); `python plate.py --selftest` → 71 checks pass.
 These use mocks and fakes; they prove failure handling, not model quality.

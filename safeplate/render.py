@@ -122,12 +122,15 @@ def live_html(meal: Meal | None, state: str, now: float) -> str:
         return (f'<div class="sp-banner sp-alert" role="status">Tracking unavailable<small>{e(p["reason"])}. '
                 f"Nothing is counted and no timer is shown until the view is clear again.</small></div>{counts}")
     lines = []
-    if p["wait_s"] > 0:
-        lines.append(f"Care-plan timing: next hand-to-mouth gesture suggested in {p['wait_s']:.0f} s.")
-    else:
-        lines.append("Care-plan timing: the suggested gap since the last gesture has passed.")
+    if not p["interval_configured"] and not meal.cfg.sip_after_bites:
+        lines.append("No confirmed care plan: gestures are counted, no reminders are set.")
+    if p["interval_configured"]:
+        if p["wait_s"] > 0:
+            lines.append(f"Configured interval: next hand-to-mouth gesture suggested in {p['wait_s']:.0f} s.")
+        else:
+            lines.append("Configured interval: the configured time since the last gesture has passed.")
     if p["sip_reminder_due"]:
-        lines.append(f"Your care plan asks for a drink reminder after {meal.cfg.sip_after_bites} gestures: "
+        lines.append(f"A drink reminder is configured after {meal.cfg.sip_after_bites} gestures: "
                      f"{meal.bites_since_sip} estimated since the last cup gesture.")
     slow = p["wait_s"] > 0 and "closer than the plan" in meal.message
     return (f'<div class="sp-banner {"sp-warn" if slow else "sp-info"}" role="status">Tracking OK &mdash; {e(meal.message)}'

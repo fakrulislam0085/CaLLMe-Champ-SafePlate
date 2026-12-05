@@ -54,8 +54,8 @@ class PacingConfig:
     stale_gap_s: float = 1.0        # no frame for this long = camera interruption
     loss_grace_s: float = 1.5       # tracking may drop this long inside a gesture (hand or bottle hides the face); 0.5 dropped real sips
     arm_away_s: float = 0.5         # away-time needed before gestures are counted again
-    min_gap_s: float | None = 15.0  # care plan: suggested time between two bites (start to start). None = no interval configured
-    sip_after_bites: int = 3        # care plan: 0 = no sip reminder
+    min_gap_s: float | None = None  # care plan: suggested time between two bites (start to start). None = no interval configured (default: nothing is flagged)
+    sip_after_bites: int = 0        # care plan: 0 = no drink reminder (default: none without a confirmed care plan)
     require_utensil: bool = False
 
 

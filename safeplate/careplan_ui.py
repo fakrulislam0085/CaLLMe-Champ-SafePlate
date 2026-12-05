@@ -15,8 +15,21 @@ def _banner(cls: str, title: str, small: str = "") -> str:
     return f'<div class="sp-banner {cls}" role="status">{e(title)}' + (f"<small>{e(small)}</small>" if small else "") + "</div>"
 
 
-def build(live_plan, badge):
-    """Create the tab's components and wire them. Returns (plan_state, photo component not needed elsewhere)."""
+CLEAR_PHOTO = gr.update(value=None)      # an explicit "empty the photo box" (a bare None would mean "no change" in ret())
+
+
+def meal_in_progress(sess) -> bool:
+    """True while a meal is running or paused: the active plan must not change under a meal that already started with another one."""
+    return sess is not None and getattr(sess, "state", "") in ("running", "paused")
+
+
+def _locked():
+    return _banner("sp-warn", "A meal is in progress: the care plan was not changed",
+                   "The running meal keeps the plan it started with. End the meal first, then confirm, load or clear a plan for the next meal.")
+
+
+def build(live_plan, badge, sess_state):
+    """Create the tab's components and wire them. Returns the plan state."""
     state = gr.State(C.new_state())
     kind = gr.State("webcam")
     gr.HTML('<div class="sp-note-card"><b>Optional, and everything stays on this computer.</b> Import the care plan your doctor or speech-language '
@@ -83,9 +96,11 @@ def build(live_plan, badge):
         act = C.active(st)
         extra = " The currently active plan stays in force until you confirm this draft." if act else ""
         yield ret(st, _banner("sp-warn", "Draft ready: not active yet", note + "Compare each line with the original, edit if needed, tick the box and confirm." + extra),
-                  C.review_html(plan), plan)
+                  C.review_html(plan), plan, ack_v=False)      # a new draft always needs a fresh, deliberate confirmation
 
-    def do_confirm(st, ok, *vals):
+    def do_confirm(st, ok, sess, *vals):
+        if meal_in_progress(sess):
+            return ret(st, _locked())
         f = dict(zip(FIELDS, vals))
         base = st.get("draft")
         if not ok:
@@ -101,8 +116,10 @@ def build(live_plan, badge):
                                 "It is now used for the plate check and Live Rhythm. Change or clear it at any time."),
                    C.review_html(a, "Active care plan (confirmed by you)"), a, C.live_notes_html(a), None, None, False)
 
-    def do_demo(st):
+    def do_demo(st, sess):
         """One click: the built-in FICTIONAL plan becomes the active plan, clearly labelled DEMO. Explicit action, never automatic."""
+        if meal_in_progress(sess):
+            return ret(st, _locked())
         cur = C.active(st)
         if cur is not None and not cur.demo:       # never replace a real, confirmed plan with the fictional one
             return ret(st, _banner("sp-warn", "A confirmed care plan is active",
@@ -123,16 +140,18 @@ def build(live_plan, badge):
         return ret(st2, _banner("sp-warn", "Editing a copy of the active plan", "The active plan stays in force until you confirm your changes."),
                    C.review_html(st2["draft"]), st2["draft"], None, None, None, False)
 
-    def do_clear():
+    def do_clear(st, sess):
+        if meal_in_progress(sess):
+            return ret(st, _locked())
         st = C.clear()
         return ret(st, _banner("sp-muted", "Cleared", "No care plan is active. The draft, the photo and the typed text were removed from this page."),
-                   C.review_html(None), None, "", "", None, False)
+                   C.review_html(None), None, "", "", CLEAR_PHOTO, False)
 
     extract.click(do_extract, [state, text, img, kind], OUT)
-    confirm.click(do_confirm, [state, ack, *fields], OUT)
+    confirm.click(do_confirm, [state, ack, sess_state, *fields], OUT)
     edit.click(do_edit, state, OUT)
-    demo.click(do_demo, state, OUT)
-    clear.click(do_clear, None, OUT)
+    demo.click(do_demo, [state, sess_state], OUT)
+    clear.click(do_clear, [state, sess_state], OUT)
     example.click(lambda: C.FICTIONAL_EXAMPLE, None, text)
     img.upload(lambda: "image_upload", None, kind)
     img.clear(lambda: "webcam", None, kind)

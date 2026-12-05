@@ -91,11 +91,23 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9 ]+", "", re.sub(r"\s+", " ", (s or "").lower().replace("’", "'"))).strip()
 
 
+_HAS_TIME = re.compile(_NUM + r"\s*" + _UNIT + r"\b")
+_NEGATED = re.compile(r"\b(do not|don'?t|dont|does not|doesn'?t|never|not|no need|without|avoid|stop|nor)\b|n't\b")
+_CONDITIONAL = re.compile(r"\b(if|only|unless|when|whenever|once|where|provided|depending|depends|as needed|as required|as instructed|"
+                          r"as directed|as appropriate|as tolerated|may|might|can|could|optional|sometimes|occasionally|except|otherwise|"
+                          r"at the discretion|if necessary|when necessary)\b")
+_CHEWING = re.compile(r"\b(chew\w*|hold\w*|keep\w*|in (?:the |your |their )?mouth|swallow\w*|rest\w*|mouth)\b")
+_APPROX = re.compile(r"\b(about|approximately|approx|around|roughly|nearly|almost|or so|varies|varying)\b|~")
+_BETWEEN = re.compile(r"\b(between|apart)\b")
+
+
 def parse_interval(text: str):
-    """Seconds, only when the wording is an unambiguous minimum time between bites/gestures with explicit units. -> (seconds|None, note|None)."""
-    t = (text or "").lower()
-    if not re.search(r"\d", t):
-        return None, None
+    """Seconds, only when the wording is an unambiguous, unconditional MINIMUM time BETWEEN bites/gestures with explicit units.
+    Negative, conditional, chewing-duration, maximum, approximate and ambiguous wording is never an interval (the caller keeps the
+    sentence verbatim for review). -> (seconds|None, note|None)"""
+    t = (text or "").lower().replace("\u2019", "'")
+    if not re.search(r"\d", t) or not _HAS_TIME.search(t):
+        return (None, None) if not re.search(r"\d", t) else (None, "A number without clear units was found. No interval was set.")
     if not re.search(r"\b(bite|bites|mouthful|mouthfuls|spoon|spoonful|fork|gesture|gestures)\b", t):
         if re.search(r"\b(sip|sips)\b", t):
             return None, "A time between sips was found. SafePlate's interval applies to hand-to-mouth gestures only, so it was not used."
@@ -104,6 +116,16 @@ def parse_interval(text: str):
         return None, "A rate (per minute) was found. It was not converted into an interval."
     if re.search(r"\b(up to|at most|no more than|maximum|max\b|within|under|less than|not exceed|no longer than)\b", t):
         return None, "Limit wording (maximum, within, no more than) was found. It is not a minimum interval, so it was not used."
+    if _NEGATED.search(t):
+        return None, "Negative wording (for example “do not”) was found. It was not read as an interval; the sentence is kept for review."
+    if _CONDITIONAL.search(t):
+        return None, "Conditional wording (for example “only if”, “when”, “as instructed”) was found. It was not read as an interval; the sentence is kept for review."
+    if _CHEWING.search(t):
+        return None, "The time looks like a chewing, holding or swallowing duration, not a time between bites. No interval was set."
+    if _APPROX.search(t):
+        return None, "Approximate wording was found. It is ambiguous, so no interval was set."
+    if not _BETWEEN.search(t):
+        return None, "The time is not clearly stated as the time between bites. No interval was set."
     if re.search(_NUM + r"\s*(?:-|–|to)\s*" + _NUM + r"\s*" + _UNIT, t):
         return None, "A range of times was found. It is ambiguous, so no interval was set."
     found = {round(float(n) * (60 if u.startswith("m") else 1), 3) for n, u in re.findall(_NUM + r"\s*" + _UNIT + r"\b", t)}

@@ -43,9 +43,9 @@ RHYTHM_CSS = """
 
 # What each reminder says: a short, friendly line in big letters, and the care-plan numbers in small letters
 # underneath (the numbers are the CARE-PLAN settings, not advice invented by the system).
-HEADLINE = {"close": "Let's slow down a little",
-            "drink": "Time for a sip of water",
-            "both": "Let's slow down, and have a sip of water"}
+HEADLINE = {"close": "Shorter than the configured interval",
+            "drink": "Configured drink reminder",
+            "both": "Configured interval and drink reminders"}
 
 
 def _why_lines(meal: P.Meal, why: str) -> list[str]:
@@ -53,12 +53,11 @@ def _why_lines(meal: P.Meal, why: str) -> list[str]:
     if why in ("close", "both"):
         last = meal.intervals[-1] if meal.intervals else None
         gap = meal.cfg.min_gap_s
-        out.append(f"Take a breath and swallow first. That bite came {last:.0f} s after the last one; "
-                   f"the plan suggests {gap:.0f} s."
+        out.append(f"This gesture came {last:.0f} s after the last one. The configured interval is {gap:.0f} s."
                    if last is not None and gap is not None else
-                   "Take a breath and swallow first. That bite came sooner than the plan suggests.")
+                   "This gesture came sooner after the last one than the configured interval.")
     if why in ("drink", "both"):
-        out.append(f"A small sip helps. The plan suggests a drink every {meal.cfg.sip_after_bites} bites.")
+        out.append(f"A drink reminder is configured after {meal.cfg.sip_after_bites} gestures.")
     return out
 
 C = {"hand": "#0072B2", "cup": "#E69F00", "lost": "#D55E00", "reminder": "#CC79A7", "grey": "#6b7280", "ok": "#009E73"}

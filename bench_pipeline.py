@@ -1,8 +1,10 @@
 """Measured live-pipeline benchmark: pose (+ cup/spoon detector) per frame, three configurations.
 
-  A  640 px, detector every frame      (naive reference)
-  B  320 px, detector every frame
-  C  320 px, detector every 3rd frame  (SafePlate default)
+  Each configuration names BOTH resolutions: pose / detector, and how often the detector runs.
+  A  pose 640, detector 640, every frame      (naive reference)                       historical
+  B  pose 320, detector 320, every frame                                              historical
+  C  pose 320, detector 320, every 3rd frame  (the OLD default; measured 5 Dec 14:05)  historical, NOT today's default
+  D  pose 320, detector 640, every 2nd frame  (the CURRENT production default: VisionConfig)
 
 A camera is emulated at --fps (default 10, the app's stream_every=0.1). One worker handles the NEWEST frame; frames that
 arrive while it is busy are dropped (that is what the app's concurrency_limit=1 does). Measured on THIS machine:
@@ -10,7 +12,7 @@ processed FPS at the emulated camera rate, capacity FPS (1 / mean latency, i.e. 
 Input is a still photo (ultralytics' bus.jpg, resized to 640x480): it measures compute cost, NOT gesture accuracy.
 Gesture counts need annotated recordings (see safeplate/eval/gesture_eval.py --video); none are included, so none are claimed.
 
-    python bench_pipeline.py [--seconds 20] [--fps 10] [--configs A,B,C]
+    python bench_pipeline.py [--seconds 20] [--fps 10] [--configs A,B,C,D] [--out evidence/<file>.json]
 Weights are never downloaded: set SAFEPLATE_YOLO_DIR to a folder holding yolo11n.pt and yolo11n-pose.pt.
 """
 from __future__ import annotations
@@ -28,7 +30,9 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-CONFIGS = {"A": (640, 1), "B": (320, 1), "C": (320, 3)}
+# name -> (pose imgsz, detector imgsz, detector every N frames). A-C are the historical runs, now with the detector size spelled out
+# (they ran the detector at the pose size). D equals the VisionConfig defaults; the test below keeps it honest.
+CONFIGS = {"A": (640, 640, 1), "B": (320, 320, 1), "C": (320, 320, 3), "D": (320, 640, 2)}
 
 
 def percentile(xs, q):
@@ -61,8 +65,8 @@ class Sampler(threading.Thread):
 
 def run_config(name, frame, seconds, fps, models_dir):
     from safeplate.vision import FrameState, Perception, VisionConfig
-    imgsz, det_every = CONFIGS[name]
-    perc = Perception(VisionConfig(imgsz=imgsz, det_every=det_every), models_dir=models_dir).load()
+    imgsz, det_imgsz, det_every = CONFIGS[name]
+    perc = Perception(VisionConfig(imgsz=imgsz, det_imgsz=det_imgsz, det_every=det_every), models_dir=models_dir).load()
     st = FrameState()
     for _ in range(5):                                   # warm-up, not measured
         perc.observe(frame, time.monotonic(), st, draw=True)
@@ -94,7 +98,7 @@ def run_config(name, frame, seconds, fps, models_dir):
     sampler.stop.set(); sampler.join()
     cpu = sum(proc.cpu_times()[:2]) - cpu0
     emitted = int(seconds * fps)
-    return {"config": name, "imgsz": imgsz, "det_every": det_every, "device": str(getattr(perc._pose, "device", "?")),
+    return {"config": name, "imgsz": imgsz, "det_imgsz": det_imgsz, "det_every": det_every, "device": str(getattr(perc._pose, "device", "?")),
             "frames_processed": done, "frames_emitted": emitted, "frames_dropped": max(0, emitted - done),
             "dropped_pct": round(100 * max(0, emitted - done) / emitted, 1),
             "processed_fps": round(done / wall, 2), "capacity_fps": round(len(lat) / sum(lat), 1), "latency_ms_p50": round(1000 * statistics.median(lat), 1),
@@ -107,7 +111,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seconds", type=float, default=20)
     ap.add_argument("--fps", type=int, default=10)
-    ap.add_argument("--configs", default="A,B,C")
+    ap.add_argument("--configs", default="A,B,C,D")
     ap.add_argument("--models-dir", default=os.environ.get("SAFEPLATE_YOLO_DIR"))
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
@@ -123,7 +127,7 @@ def main():
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as fh:
         json.dump(res, fh, indent=1)
-    cols = ["config", "imgsz", "det_every", "processed_fps", "capacity_fps", "latency_ms_p50", "latency_ms_p95", "dropped_pct", "peak_rss_mb",
+    cols = ["config", "imgsz", "det_imgsz", "det_every", "processed_fps", "capacity_fps", "latency_ms_p50", "latency_ms_p95", "dropped_pct", "peak_rss_mb",
             "cpu_cores_used_mean", "detector_calls", "pose_calls", "device"]
     print(f"{meta['machine']} {meta['platform']} | camera {a.fps} fps, {a.seconds:.0f} s per config | {meta['input']}")
     print("  ".join(f"{c:>12}" for c in cols))

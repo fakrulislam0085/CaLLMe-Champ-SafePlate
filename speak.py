@@ -93,5 +93,5 @@ def warm(texts) -> None:
 if __name__ == "__main__":
     import time
     t0 = time.perf_counter()
-    p = speak_to_wav(" ".join(sys.argv[1:]) or "Slow down. Chew and swallow first.")
+    p = speak_to_wav(" ".join(sys.argv[1:]) or "Gesture recorded.")
     print(p, f"{time.perf_counter() - t0:.2f} s")

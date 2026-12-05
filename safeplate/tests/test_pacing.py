@@ -212,6 +212,31 @@ class TestPacing(unittest.TestCase):
         self.assertIn("Not a measure of swallowing", s["note"])
 
 
+class TestNoReminderWithoutPlan(unittest.TestCase):
+    """No confirmed care plan -> no interval reminder and no drink reminder, however fast the gestures come."""
+
+    def test_defaults_are_off(self):
+        c = PacingConfig()
+        self.assertIsNone(c.min_gap_s)
+        self.assertEqual(c.sip_after_bites, 0)
+
+    def test_rapid_gestures_raise_nothing_by_default(self):
+        d = Driver().ready()
+        for _ in range(8):
+            d.gesture(1.0)
+        self.assertEqual(d.m.gestures, 8)
+        self.assertEqual(d.m.too_fast, 0)
+        self.assertEqual(d.m.reminder_why(d.t), "")
+        self.assertEqual(d.m.summary()["configured_reminder_events"], 0)
+        self.assertFalse(d.m.pacing(d.t)["sip_reminder_due"])
+
+    def test_session_without_plan_has_no_reminders(self):
+        import bite_test
+        s = bite_test.Session("Hand")
+        self.assertIsNone(s.cfg.min_gap_s)
+        self.assertEqual(s.cfg.sip_after_bites, 0)
+
+
 class TestReminderStaysUp(unittest.TestCase):
     def test_short_gap_reminder_stays_up_longer_than_a_plain_gesture(self):
         from safeplate.pacing import INTERVAL_REMINDER, OBSERVING, SHOW_RECORDED_S, SHOW_REMINDER_S

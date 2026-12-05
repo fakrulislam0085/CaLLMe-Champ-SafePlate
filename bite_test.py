@@ -22,9 +22,7 @@ os.environ["POLARS_SKIP_CPU_CHECK"] = "1"  # needed on Snapdragon, before gradio
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-# --- care-plan values (a therapist would set these; EXAMPLE values for the demo) ---
-MIN_GAP_S = 15       # suggested minimum time between two bites
-BITES_PER_SIP = 3    # drink reminder after this many gestures without a cup gesture (0 = off)
+# Reminders come ONLY from a confirmed care plan (see Session). There are no built-in timing or drink values.
 
 
 def selftest():
@@ -32,7 +30,7 @@ def selftest():
     suite = unittest.defaultTestLoader.loadTestsFromNames(["safeplate.tests.test_pacing", "safeplate.tests.test_vision",
                                                            "safeplate.tests.test_render",
                                                            "safeplate.tests.test_rhythm", "safeplate.tests.test_speech_gate",
-                                                           "safeplate.tests.test_theme", "safeplate.tests.test_timer_vs_rhythm", "safeplate.tests.test_careplan",
+                                                           "safeplate.tests.test_theme", "safeplate.tests.test_timer_vs_rhythm", "safeplate.tests.test_careplan", "safeplate.tests.test_careplan_ui",
                                                            "safeplate.tests.test_speak", "safeplate.tests.test_portability"])
     res = unittest.TextTestRunner(verbosity=0).run(suite)
     if not res.wasSuccessful():
@@ -65,8 +63,8 @@ from safeplate.vision import FrameState, Perception, PerceptionUnavailable  # no
 
 SPEAK = speak.available()      # False where no offline voice exists: never pretend to speak
 # Neutral wording. The interval and the drink reminder are the CARE-PLAN settings above, not advice from the system.
-SAY = {"short_interval": "Let's slow down a little. Swallow first, then take the next bite.",
-       "reminder": "Time for a sip of water.",
+SAY = {"short_interval": "Shorter than the configured interval.",
+       "reminder": "Drink reminder, as configured.",
        "gesture": "Gesture recorded.", "cup": "Cup gesture recorded.",
        "lost": "Tracking unavailable.", "summary": "Meal ended."}
 speak.warm(list(SAY.values()))
@@ -130,7 +128,8 @@ class Session:
 
     def __init__(self, mode, plan=None):
         # a CONFIRMED care plan replaces the built-in example setting; a draft never gets here
-        kw = careplan.pacing_config_kwargs(plan) or {"min_gap_s": MIN_GAP_S, "sip_after_bites": BITES_PER_SIP}
+        # No confirmed plan -> no interval reminder and no drink reminder. Counting still works; nothing is flagged.
+        kw = careplan.pacing_config_kwargs(plan) or {"min_gap_s": None, "sip_after_bites": 0}
         self.plan = plan
         self.cfg = PacingConfig(require_utensil=mode.startswith("Spoon"), **kw)
         self.meal, self.fs = Meal(self.cfg), FrameState()
@@ -328,7 +327,7 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
     plan_badge = gr.HTML(careplan.badge_html(None))
     live_plan = gr.HTML("", render=False)      # shown in the During tab
     with gr.Tab("Care plan"):
-        plan_state = careplan_ui.build(live_plan, plan_badge)
+        plan_state = careplan_ui.build(live_plan, plan_badge, sess_state)
     with gr.Tab("1 · Before the meal"):
         # photo on top, results full width below: a 4-column table does not fit in half the page (it spilled under the photo)
         with gr.Column():
