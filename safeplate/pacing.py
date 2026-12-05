@@ -287,13 +287,22 @@ class Meal:
                                 "frames": ev.frames, "counted": counted, "kind" if counted else "reason": why})
 
     # ---- output ----
-    def observation_state(self, now: float) -> str:
-        """The user-facing state, derived from the engine. Order matters: uncertainty beats everything else."""
+    def invalid_for(self, now: float) -> float:
+        """Seconds tracking has been continuously unavailable (0 when it is fine; inf once the camera itself stalled)."""
+        if self.quality == OK:
+            return 0.0
+        return float("inf") if self._invalid_since is None else max(0.0, now - self._invalid_since)
+
+    def observation_state(self, now: float, quality_grace_s: float = 0.0) -> str:
+        """The user-facing state, derived from the engine. Order matters: uncertainty beats everything else.
+
+        `quality_grace_s` is for DISPLAY only: a one-frame dropout (a hand crossing the face while eating) must not flip the
+        banner to "tracking uncertain" and back. Counting never uses it: the engine still ignores every bad frame."""
         if self.paused:
             return PAUSED
         if self._last_t is None:
             return IDLE
-        if self.quality != OK:
+        if self.quality != OK and self.invalid_for(now) >= quality_grace_s:
             return TRACKING_UNCERTAIN
         if now < self._recorded_until and self._recorded_close:
             return INTERVAL_REMINDER        # a care-plan reminder stays up even while the next gesture starts

@@ -56,7 +56,7 @@ class TestRhythm(unittest.TestCase):
     def test_no_countdown_while_tracking_uncertain(self):
         m = P.Meal()
         m.update(P.Obs(1.0, P.OK)); m.update(P.Obs(1.1, P.NO_PERSON))
-        html = R.rhythm_html(m, 1.2)
+        html = R.rhythm_html(m, 2.5)                  # lost for 1.4 s: past the banner's 1 s grace
         self.assertIn("TRACKING UNCERTAIN", html)
         self.assertNotIn("Configured interval", html)
 
@@ -111,7 +111,7 @@ class TestReminderWording(unittest.TestCase):
     def test_tracking_lost_banner_is_an_alert_and_says_nothing_is_counted(self):
         m = P.Meal()
         m.update(P.Obs(1.0, P.OK)); m.update(P.Obs(1.1, P.NO_PERSON))
-        html = R.banner_html(m, 1.2)
+        html = R.banner_html(m, 2.5)
         self.assertIn('role="alert"', html)
         self.assertIn("Nothing is counted", html)
 
@@ -137,3 +137,27 @@ class TestWindow(unittest.TestCase):
         m = P.Meal()
         m.update(P.Obs(0.0)); m.update(P.Obs(0.5))
         self.assertIn("-120s", R.timeline_html(m, 400.0))
+
+    def test_one_frame_dropout_does_not_flip_the_reminder_banner(self):
+        from safeplate.tests.test_pacing import Driver
+        d = Driver(min_gap_s=15, sip_after_bites=0).ready()
+        d.gesture(1.0); d.away(1.0); d.gesture(1.0)
+        d.run(0.2, quality=P.LOW_CONFIDENCE)          # a hand crosses the face for 2 frames
+        html = R.banner_html(d.m, d.t - 0.05)
+        self.assertIn("CARE-PLAN REMINDER", html)
+        self.assertNotIn("TRACKING UNCERTAIN", html)
+        self.assertEqual(d.m.observation_state(d.t - 0.05), P.TRACKING_UNCERTAIN)   # the engine itself is not softened
+
+    def test_a_real_loss_still_shows_after_the_grace(self):
+        from safeplate.tests.test_pacing import Driver
+        d = Driver(min_gap_s=15, sip_after_bites=0).ready()
+        d.gesture(1.0); d.away(1.0); d.gesture(1.0)
+        d.run(1.6, quality=P.LOW_CONFIDENCE)
+        self.assertIn("TRACKING UNCERTAIN", R.banner_html(d.m, d.t - 0.05))
+
+    def test_dropouts_never_create_a_gesture_or_count(self):
+        from safeplate.tests.test_pacing import Driver
+        d = Driver(min_gap_s=15, sip_after_bites=0).ready()
+        n = d.m.gestures
+        d.run(0.3, quality=P.LOW_CONFIDENCE)
+        self.assertEqual(d.m.gestures, n)

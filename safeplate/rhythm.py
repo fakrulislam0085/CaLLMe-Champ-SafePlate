@@ -12,6 +12,7 @@ from html import escape as e
 from . import pacing as P
 
 WINDOW_S = 120.0
+BANNER_GRACE_S = 1.0     # tracking must be unavailable this long before the BANNER changes (no flicker on 1-frame dropouts)
 
 STATE_VIEW = {   # state -> (glyph, label, css class, one-line meaning)
     P.IDLE: ("○", "IDLE", "rh-muted", "Waiting. Press Start meal."),
@@ -152,7 +153,7 @@ def banner_html(meal: P.Meal | None, now: float, *, simulation: bool = False, st
     if meal is None:
         g, lab, cls, why = STATE_VIEW[P.IDLE]
         return f'{sim}<div class="rh-banner {cls}" role="status"><b>{g} {lab}</b><small>{e(why)}</small></div>'
-    st = state_override or meal.observation_state(now)
+    st = state_override or meal.observation_state(now, quality_grace_s=BANNER_GRACE_S)
     g, lab, cls, why = STATE_VIEW[st]
     extra = ""
     p = meal.pacing(now)
