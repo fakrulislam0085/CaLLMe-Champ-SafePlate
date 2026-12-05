@@ -212,6 +212,35 @@ class TestPacing(unittest.TestCase):
         self.assertIn("Not a measure of swallowing", s["note"])
 
 
+class TestReminderStaysUp(unittest.TestCase):
+    def test_short_gap_reminder_stays_up_longer_than_a_plain_gesture(self):
+        from safeplate.pacing import GESTURE_RECORDED, INTERVAL_REMINDER, OBSERVING, SHOW_RECORDED_S, SHOW_REMINDER_S
+        self.assertGreater(SHOW_REMINDER_S, SHOW_RECORDED_S)
+        d = Driver(min_gap_s=15, sip_after_bites=0).ready()
+        d.gesture(1.0); d.away(1.0); d.gesture(1.0)
+        d.away(SHOW_RECORDED_S + 1.0)                 # a plain gesture banner would be gone by now
+        self.assertEqual(d.m.observation_state(d.t), INTERVAL_REMINDER)
+        d.away(SHOW_REMINDER_S)
+        self.assertEqual(d.m.observation_state(d.t), OBSERVING)
+
+    def test_reminder_stays_up_while_the_next_gesture_starts(self):
+        from safeplate.pacing import INTERVAL_REMINDER
+        d = Driver(min_gap_s=15, sip_after_bites=0).ready()
+        d.gesture(1.0); d.away(1.0); d.gesture(1.0)
+        d.run(0.6, near=True)                          # next gesture in progress, still inside the reminder window
+        self.assertEqual(d.m.observation_state(d.t), INTERVAL_REMINDER)
+
+    def test_tracking_loss_and_pause_still_beat_a_reminder(self):
+        from safeplate.pacing import PAUSED, TRACKING_UNCERTAIN
+        d = Driver(min_gap_s=15, sip_after_bites=0).ready()
+        d.gesture(1.0); d.away(1.0); d.gesture(1.0)
+        d.run(0.3, quality=NO_PERSON)
+        self.assertEqual(d.m.observation_state(d.t), TRACKING_UNCERTAIN)
+        d.away(1.0)
+        d.m.pause(d.t)
+        self.assertEqual(d.m.observation_state(d.t), PAUSED)
+
+
 if __name__ == "__main__":
     unittest.main()
 

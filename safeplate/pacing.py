@@ -31,7 +31,8 @@ QUALITY_TEXT = {
 # observation states shown to the user (derived from the engine, never a second state machine)
 IDLE, OBSERVING, GESTURE_IN_PROGRESS, GESTURE_RECORDED, INTERVAL_REMINDER, TRACKING_UNCERTAIN, PAUSED = (
     "IDLE", "OBSERVING", "GESTURE_IN_PROGRESS", "GESTURE_RECORDED", "INTERVAL_REMINDER", "TRACKING_UNCERTAIN", "PAUSED")
-SHOW_RECORDED_S = 4.0       # how long GESTURE_RECORDED / INTERVAL_REMINDER stay on screen
+SHOW_RECORDED_S = 4.0       # how long GESTURE_RECORDED stays on screen
+SHOW_REMINDER_S = 10.0      # how long a care-plan reminder stays on screen (a new reminder restarts it)
 TIMELINE_MAX = 300          # rolling buffer: old events fall off
 
 
@@ -254,13 +255,13 @@ class Meal:
             self.bites_since_sip += 1
             self.last_gesture_start = ev.start
             self._tl(ev.start, "gesture", "Estimated hand-to-mouth gesture")
-            self._recorded_until, self._recorded_close = now + SHOW_RECORDED_S, close
+            self._recorded_until, self._recorded_close = now + (SHOW_REMINDER_S if close else SHOW_RECORDED_S), close
             self._recorded_why = "close" if close else ""
             if close:
                 self._tl(ev.start, "short_interval", "Observed interval below the configured care-plan setting")
             if c.sip_after_bites and self.bites_since_sip == c.sip_after_bites:
                 self.reminder_events += 1
-                self._recorded_until, self._recorded_close = now + SHOW_RECORDED_S, True
+                self._recorded_until, self._recorded_close = now + SHOW_REMINDER_S, True
                 self._recorded_why = "both" if close else "drink"
                 self._tl(ev.start, "reminder", f"Configured reminder: drink after {c.sip_after_bites} gestures")
             self.message = ("Estimated hand-to-mouth gesture, closer than the plan's gap" if close
@@ -294,6 +295,8 @@ class Meal:
             return IDLE
         if self.quality != OK:
             return TRACKING_UNCERTAIN
+        if now < self._recorded_until and self._recorded_close:
+            return INTERVAL_REMINDER        # a care-plan reminder stays up even while the next gesture starts
         if self._ev is not None and not self._ev.discarded:
             return GESTURE_IN_PROGRESS
         if now < self._recorded_until:

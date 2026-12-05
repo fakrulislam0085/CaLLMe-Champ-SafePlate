@@ -138,6 +138,7 @@ class Session:
         self.gate = SpeechGate()
         self.spoken_t = -1e9
         self.error = None
+        self.shown = {}                # what the browser already shows, per panel: send only what changed (no flashing)
 
 
 def start(mode, sess, pstate=None):
@@ -174,6 +175,7 @@ def pause_resume(sess):
     else:
         sess.meal.resume(now)
         sess.state = "running"
+    sess.shown.clear()                 # this click sends the panels itself: let the next tick re-compare
     return (sess, *panels(sess))
 
 
@@ -183,6 +185,7 @@ def end_meal(sess):
     now = time.monotonic()
     sess.meal.tick(now)
     sess.state = "ended"
+    sess.shown.clear()
     if SPEAK and sess.gate.allow("summary", now):
         speak.say(SAY["summary"])
     return (sess, *panels(sess), render.summary_html(sess.meal))
@@ -212,11 +215,29 @@ def tick(sess):
     """Timer, every 0.5 s: notices a stalled camera even when no frames arrive, refreshes the Live Rhythm panels."""
     if sess is None:
         return gr.update(), gr.update(), gr.update(), gr.update()
+    now = time.monotonic()
     if sess.state == "running":
-        now = time.monotonic()
         sess.meal.tick(now)
         maybe_speak(sess, now)
-    return (*panels(sess), diagnostics(sess))
+    banner_h, counters_h, timeline_h = panels(sess)
+    # Re-sending identical HTML makes the text flash. The timeline moves with the clock, so it is refreshed about once a
+    # second, or at once when a new event appears; the diagnostics every 3 s (they are folded away).
+    n_events = len(sess.meal.timeline)
+    wanted = {"banner": banner_h, "counters": counters_h, "timeline": (timeline_h, n_events, int(now))}
+    out = []
+    for key, val in wanted.items():
+        if sess.shown.get(key) == val:
+            out.append(gr.update())
+        else:
+            sess.shown[key] = val
+            out.append(val[0] if key == "timeline" else val)
+    d_key = int(now // 3)
+    if sess.shown.get("diag") == d_key:
+        out.append(gr.update())
+    else:
+        sess.shown["diag"] = d_key
+        out.append(diagnostics(sess))
+    return tuple(out)
 
 
 def diagnostics(sess):
@@ -332,7 +353,7 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
     sim_btn.click(play_simulation, None, sim_view)
     cam.stream(process, [cam, sess_state, overlay], [out, sess_state], stream_every=0.1, time_limit=None,
                concurrency_limit=1, concurrency_id="infer", show_progress="hidden")
-    gr.Timer(0.5).tick(tick, sess_state, [*panel_out, diag])
+    gr.Timer(0.5).tick(tick, sess_state, [*panel_out, diag], show_progress="hidden")
 
 if __name__ == "__main__":
     demo.launch(server_name="127.0.0.1", server_port=int(os.environ.get("SAFEPLATE_PORT", "7860")), share=False,
