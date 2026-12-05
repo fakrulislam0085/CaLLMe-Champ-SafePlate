@@ -29,21 +29,21 @@ LEVEL = {"AVOID": ("sp-FLAGGED", "Matches a care-plan flag"),
 
 CSS = """
 .gradio-container{max-width:1180px!important;margin:0 auto!important;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif!important}
-.sp-banner{border-radius:14px;padding:18px 22px;font-size:1.5rem;font-weight:700;line-height:1.3;border:3px solid #1f2937;margin-bottom:10px}
+.sp-banner{border-radius:14px;padding:18px 22px;font-size:1.5rem;font-weight:700;line-height:1.3;border:3px solid #1f1633;margin-bottom:10px}
 .sp-banner small{display:block;font-size:1.05rem;font-weight:500;margin-top:6px}
-.sp-info{background:#e8f0fe;color:#0b2a5b;border-color:#0b2a5b}
+.sp-info{background:#f1eafe;color:#3b1d7a;border-color:#3b1d7a}
 .sp-warn{background:#fff4d6;color:#4a3200;border-color:#8a5a00}
 .sp-alert{background:#fde8e8;color:#5b0b0b;border-color:#8a1c1c}
-.sp-muted{background:#eef0f3;color:#1f2937;border-color:#4b5563}
+.sp-muted{background:#f4effd;color:#1f1633;border-color:#8a57e0}
 .sp-table{width:100%;border-collapse:collapse;font-size:1.1rem}
-.sp-table th,.sp-table td{border:2px solid #cbd2d9;padding:10px 12px;text-align:left;vertical-align:top}
-.sp-table th{background:#f3f4f6;color:#111827}.sp-table td{color:#111827}
+.sp-table th,.sp-table td{border:2px solid #ddd3f2;padding:10px 12px;text-align:left;vertical-align:top}
+.sp-table th{background:#f4effd;color:#1f1633}.sp-table td{color:#1f1633}
 .sp-tag{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;border:2px solid currentColor;white-space:nowrap}
-.sp-FLAGGED{color:#8a1c1c;background:#fde8e8}.sp-REVIEW{color:#7a4b00;background:#fff4d6}.sp-NO_FLAG{color:#1f2937;background:#eef0f3}
-.sp-note{font-size:1rem;color:#374151;margin-top:8px}
+.sp-FLAGGED{color:#8a1c1c;background:#fde8e8}.sp-REVIEW{color:#7a4b00;background:#fff4d6}.sp-NO_FLAG{color:#1f1633;background:#f4effd}
+.sp-note{font-size:1rem;color:#4a4063;margin-top:8px}
 .sp-count{font-size:2.4rem;font-weight:800}
 button{font-size:1.1rem!important;min-height:48px!important;font-weight:700!important}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:4px solid #1d4ed8!important;outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:4px solid #7c3bed!important;outline-offset:2px}
 """
 
 

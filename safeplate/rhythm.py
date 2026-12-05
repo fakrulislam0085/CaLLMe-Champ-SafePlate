@@ -24,18 +24,18 @@ STATE_VIEW = {   # state -> (glyph, label, css class, one-line meaning)
 }
 
 RHYTHM_CSS = """
-.rh-banner{border-radius:16px;padding:16px 22px;border:3px solid #1f2937;margin-bottom:8px}
+.rh-banner{border-radius:16px;padding:16px 22px;border:3px solid #1f1633;margin-bottom:8px}
 .rh-banner b{font-size:2rem;letter-spacing:.02em}.rh-banner small{display:block;font-size:1.05rem;margin-top:4px}
-.rh-info{background:#e8f0fe;color:#0b2a5b;border-color:#0b2a5b}.rh-warn{background:#fff4d6;color:#4a3200;border-color:#8a5a00}
-.rh-alert{background:#fde8e8;color:#5b0b0b;border-color:#8a1c1c}.rh-muted{background:#eef0f3;color:#1f2937;border-color:#4b5563}
-.rh-sim{background:#111827;color:#fde68a;border:4px dashed #fde68a;border-radius:12px;padding:10px 16px;font-size:1.3rem;font-weight:800;margin-bottom:8px}
+.rh-info{background:#f1eafe;color:#3b1d7a;border-color:#3b1d7a}.rh-warn{background:#fff4d6;color:#4a3200;border-color:#8a5a00}
+.rh-alert{background:#fde8e8;color:#5b0b0b;border-color:#8a1c1c}.rh-muted{background:#f4effd;color:#1f1633;border-color:#8a57e0}
+.rh-sim{background:#1f1633;color:#fde68a;border:4px dashed #fde68a;border-radius:12px;padding:10px 16px;font-size:1.3rem;font-weight:800;margin-bottom:8px}
 .rh-counters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
-.rh-counter{border:2px solid #9ca3af;border-radius:12px;padding:8px 12px;background:#fff;color:#111827}
+.rh-counter{border:2px solid #9ca3af;border-radius:12px;padding:8px 12px;background:#fff;color:#1f1633}
 .rh-counter span{display:block;font-size:2.1rem;font-weight:800;line-height:1.1}.rh-counter small{font-size:.95rem}
-.rh-local{display:inline-block;font-size:.9rem;color:#374151;border:1px solid #9ca3af;border-radius:999px;padding:2px 10px;margin:4px 0}
-.rh-legend{font-size:.95rem;color:#111827;margin:4px 0}
+.rh-local{display:inline-block;font-size:.9rem;color:#4a4063;border:1px solid #9ca3af;border-radius:999px;padding:2px 10px;margin:4px 0}
+.rh-legend{font-size:.95rem;color:#1f1633;margin:4px 0}
 .rh-legend li{display:inline-block;margin-right:14px}
-.rh-recent{font-size:1rem;color:#111827}
+.rh-recent{font-size:1rem;color:#1f1633}
 """
 
 C = {"hand": "#0072B2", "cup": "#E69F00", "lost": "#D55E00", "reminder": "#CC79A7", "grey": "#6b7280", "ok": "#009E73"}
@@ -80,7 +80,7 @@ def _mark_raw(kind: str, x: float, label: str) -> str:
     if kind in ("pause", "resume"):   # two bars / one bar on the configured lane
         y = LANES["cfg"]
         d = (f'M{x - 4:.1f},{y - 9} v18 M{x + 4:.1f},{y - 9} v18' if kind == "pause" else f'M{x:.1f},{y - 9} v18')
-        return f'<g>{t}<path d="{d}" stroke="#111827" stroke-width="3.5" fill="none"/></g>'
+        return f'<g>{t}<path d="{d}" stroke="#1f1633" stroke-width="3.5" fill="none"/></g>'
     if kind == "recovered":
         y = LANES["track"]
         return f'<g>{t}<polyline points="{x - 7:.1f},{y} {x - 2:.1f},{y + 6} {x + 8:.1f},{y - 7}" stroke="{C["ok"]}" stroke-width="3.5" fill="none"/></g>'
