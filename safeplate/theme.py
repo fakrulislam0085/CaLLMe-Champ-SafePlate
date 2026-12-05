@@ -42,6 +42,11 @@ THEME_CSS = """
 --sp-teal:#7c3bed;--sp-teal-dark:#5b21b6;--sp-teal-tint:#ece3ff;--sp-radius:20px}
 html{font-size:19px}
 html,body,gradio-app,gradio-app>.main,.app{background:#e6def6!important}
+/* no Gradio footer ("Use via API / Built with Gradio / Settings"), and no stray horizontal scrollbar on the folding panels */
+footer{display:none!important}
+#sp-diag,.sp-acc{overflow:hidden!important}
+#sp-diag .label-wrap,.sp-acc .label-wrap{overflow:hidden!important}
+#sp-diag .json-holder,#sp-diag pre{overflow-x:auto;max-width:100%}
 body,.gradio-container{background:var(--sp-bg)!important;color:var(--sp-ink)!important;
  font-family:"Avenir Next","Segoe UI","SF Pro Text",system-ui,-apple-system,Roboto,sans-serif!important;line-height:1.55}
 .gradio-container{max-width:1120px!important;margin:0 auto!important;padding:20px 18px 48px!important}

@@ -274,7 +274,6 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
                **(_KW if _BLOCKS_TAKES_THEME else {})) as demo:
     sess_state = gr.State(None)
     gr.HTML(theme.hero_html())
-    gr.HTML(theme.note_html())
     with gr.Row(equal_height=True):
         text_size = gr.Radio(["Normal", "Large", "Extra large"], value="Normal", label="Text size", scale=2)
         speak_box = gr.Checkbox(value=True, label="Speak configured reminders and tracking status (offline voice)", scale=3)
@@ -304,13 +303,14 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
             out = gr.Image(height=320, label="What the tracker sees (only you, never saved)")
         counters = gr.HTML(rhythm.counters_html(None))
         timeline = gr.HTML(rhythm.timeline_html(None, 0))
-        with gr.Accordion("Backup: SIMULATION replay (scripted, not live)", open=False):
+        with gr.Accordion("Backup: SIMULATION replay (scripted, not live)", open=False, elem_classes="sp-acc"):
             sim_btn = gr.Button("Play SIMULATION replay")
             sim_view = gr.HTML("")
     with gr.Tab("3 · After the meal"):
         summary = gr.HTML(render.summary_html(None))
-    with gr.Accordion("Developer diagnostics (measured live)", open=False):
+    with gr.Accordion("Developer diagnostics (measured live)", open=False, elem_id="sp-diag"):
         diag = gr.JSON(label="Per-frame latency, model calls, tracking state")
+    gr.HTML(theme.note_html())   # the limits note sits at the end of the page
 
     panel_out = [banner, counters, timeline]
     start_btn.click(start, [mode, sess_state], [sess_state, *panel_out, summary, out])
