@@ -247,7 +247,7 @@ def check_plate(path):
 
 
 def theme_kwargs():
-    t = gr.themes.Soft(primary_hue="blue", radius_size="lg",
+    t = gr.themes.Soft(primary_hue="violet", radius_size="lg",
                        font=["system-ui", "Segoe UI", "sans-serif"], font_mono=["ui-monospace", "Consolas", "monospace"])
     return {"theme": t, "css": render.CSS + rhythm.RHYTHM_CSS + theme.THEME_CSS, "js": FIT_JS}
 
