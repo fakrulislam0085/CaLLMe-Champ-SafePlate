@@ -44,6 +44,10 @@ html{font-size:19px}
 html,body,gradio-app,gradio-app>.main,.app{background:#e6def6!important}
 /* no Gradio footer ("Use via API / Built with Gradio / Settings"), and no stray horizontal scrollbar on the folding panels */
 footer{display:none!important}
+/* every text field must look like a field: visible border and a light tint, purple when focused */
+.gradio-container textarea,.gradio-container input[type=text],.gradio-container input[type=number],.gradio-container input[type=search]{border:2px solid #9a8fb5!important;background:#faf8ff!important;border-radius:12px!important;box-shadow:inset 0 1px 2px rgba(31,22,51,.06)!important;color:#1f1633!important}
+.gradio-container textarea:focus,.gradio-container input[type=text]:focus,.gradio-container input[type=number]:focus{border-color:#7c3bed!important;background:#ffffff!important}
+.gradio-container textarea::placeholder,.gradio-container input::placeholder{color:#6b6285!important}
 /* settings row: three separate cards with a clear gap, same width as the header */
 #sp-settings{gap:18px!important;margin:0 0 18px!important;padding:0!important;background:transparent!important;border:none!important;box-shadow:none!important;flex-wrap:wrap!important}
 #sp-settings>*{border:1px solid #ddd3f2!important;border-radius:18px!important;background:#ffffff!important;box-shadow:0 2px 10px rgba(31,22,51,.06)!important;padding:16px 20px!important;min-width:240px!important;overflow:hidden!important}
