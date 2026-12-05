@@ -149,7 +149,7 @@ def summary_html(meal: Meal | None) -> str:
           else "Interval reminders"), s["gestures_closer_than_plan_gap"] if s["plan_min_gap_s"] is not None else "none configured"),
         ("Median time between gestures", "not enough data" if med is None else f"{med:.0f} s"),
         ("Observed gesture intervals", ", ".join(f"{v:.0f} s" for v in ivs) if ivs else "not enough gestures"),
-        ("Configured reminder events", s["configured_reminder_events"]),
+        ("Drink reminders shown (care-plan setting)", s["configured_reminder_events"]),
         ("Incomplete observations discarded", s["discarded_total"]),
         ("Events discarded or uncertain", ", ".join(f"{k.replace('_', ' ')}: {v}" for k, v in disc.items()) or "none"),
         ("Times tracking was lost", s["tracking_loss_events"]),

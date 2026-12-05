@@ -29,10 +29,12 @@ class VisionConfig:
     det_every: int = 3               # cup/spoon detector on 1 frame in N
     det_ttl_s: float = 0.7           # cached detector boxes older than this are ignored (stale)
     drink_memory_s: float = 1.0      # a cup stays "seen" this long after its last detection (box flicker)
-    near_sw: float = 0.8             # wrist-to-nose distance, in shoulder widths, that counts as at the mouth
-    min_below_nose_sw: float = 0.15  # wrist must be below the nose (forehead/eyes/hair do not count)
-    kp_conf: float = 0.5             # nose and shoulders
-    wrist_conf: float = 0.3          # lower: the wrist is often half hidden at the mouth
+    # Sensitivity nudged up on 5 Dec (was near_sw 0.8, min_below_nose_sw 0.15, kp_conf 0.5, wrist_conf 0.3): a hand half
+    # hidden at the mouth, or a face partly covered by it, was dropped as "tracking lost" / missed. Revert these four to undo.
+    near_sw: float = 0.9             # wrist-to-nose distance, in shoulder widths, that counts as at the mouth
+    min_below_nose_sw: float = 0.10  # wrist must be below the nose (forehead/eyes/hair do not count)
+    kp_conf: float = 0.4             # nose and shoulders
+    wrist_conf: float = 0.2          # lower: the wrist is often half hidden at the mouth
     reach_sw: float = 1.0            # a cup/spoon box within this distance of the nose/wrist is "there"
     multi_ratio: float = 0.5         # second person with >= this fraction of the biggest area = ambiguous
     det_conf: float = 0.25

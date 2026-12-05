@@ -63,8 +63,8 @@ from safeplate.vision import FrameState, Perception, PerceptionUnavailable  # no
 
 SPEAK = True
 # Neutral wording. The interval and the drink reminder are the CARE-PLAN settings above, not advice from the system.
-SAY = {"short_interval": "Interval shorter than your configured setting.",
-       "reminder": "Configured reminder: time for a drink.",
+SAY = {"short_interval": "Shorter than your care plan's interval.",
+       "reminder": "Drink reminder from your care plan.",
        "gesture": "Gesture recorded.", "cup": "Cup gesture recorded.",
        "lost": "Tracking unavailable.", "summary": "Meal ended."}
 speak.warm(list(SAY.values()))
@@ -281,9 +281,10 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
     sess_state = gr.State(None)
     gr.HTML(theme.hero_html())
     with gr.Row(equal_height=True, elem_id="sp-settings"):
-        text_size = gr.Radio(["Normal", "Large", "Extra large"], value="Normal", label="Text size", scale=2)
-        speak_box = gr.Checkbox(value=True, label="Speak configured reminders and tracking status (offline voice)", scale=3)
-        confirm_box = gr.Checkbox(value=False, label="Also speak a short confirmation for each estimated gesture", scale=3)
+        text_size = gr.Radio(["Normal", "Large", "Extra large"], value="Normal", label="Text size", scale=3)
+        with gr.Accordion("Voice options", open=False, elem_classes="sp-acc"):
+            speak_box = gr.Checkbox(value=True, label="Speak care-plan reminders and tracking status (offline voice)")
+            confirm_box = gr.Checkbox(value=False, label="Also speak a short confirmation for each estimated gesture")
     text_size.change(None, text_size, None, js=theme.TEXT_SIZE_JS)
     plan_badge = gr.HTML(careplan.badge_html(None))
     live_plan = gr.HTML("", render=False)      # shown in the During tab

@@ -73,6 +73,56 @@ class TestRhythm(unittest.TestCase):
         self.assertEqual(svg.count("<circle"), 1)
 
 
+class TestReminderWording(unittest.TestCase):
+    """The reminder banner must say WHICH reminder it is, with the care-plan numbers, not a generic label."""
+
+    def _banner(self, d):
+        return R.banner_html(d.m, d.t - 0.5)       # still inside the 4 s the reminder stays up
+
+    def test_short_gap_banner_names_the_gap_and_the_plan_interval(self):
+        from safeplate.tests.test_pacing import Driver
+        d = Driver(min_gap_s=15, sip_after_bites=0).ready()
+        d.gesture(1.0); d.away(1.0); d.gesture(1.0)
+        html = self._banner(d)
+        self.assertIn("CARE-PLAN REMINDER", html)
+        self.assertIn("after the last one", html)
+        self.assertIn("interval is 15 s", html)
+        self.assertNotIn("Drink reminder", html)
+        self.assertEqual(d.m.reminder_why(d.t - 0.5), "close")
+
+    def test_drink_reminder_banner_is_distinct_from_the_short_gap_one(self):
+        from safeplate.tests.test_pacing import Driver
+        d = Driver(min_gap_s=None, sip_after_bites=3).ready()
+        for _ in range(3):
+            d.gesture(1.0); d.away(2.0)
+        html = self._banner(d)
+        self.assertIn("Drink reminder", html)
+        self.assertIn("after 3 gestures", html)
+        self.assertNotIn("after the last one", html)
+        self.assertEqual(d.m.reminder_why(d.t - 0.5), "drink")
+
+    def test_reminder_is_an_assertive_alert_and_clears_after_it_expires(self):
+        from safeplate.tests.test_pacing import Driver
+        d = Driver(min_gap_s=15, sip_after_bites=0).ready()
+        d.gesture(1.0); d.away(1.0); d.gesture(1.0)
+        self.assertIn('role="alert"', self._banner(d))
+        self.assertEqual(d.m.reminder_why(d.t + 30), "")
+
+    def test_tracking_lost_banner_is_an_alert_and_says_nothing_is_counted(self):
+        m = P.Meal()
+        m.update(P.Obs(1.0, P.OK)); m.update(P.Obs(1.1, P.NO_PERSON))
+        html = R.banner_html(m, 1.2)
+        self.assertIn('role="alert"', html)
+        self.assertIn("Nothing is counted", html)
+
+    def test_symbol_legend_is_folded_and_still_present(self):
+        m, t = simulated_meal()
+        html = R.timeline_html(m, t)
+        self.assertIn("<details", html)
+        self.assertIn("What do the symbols mean?", html)
+        self.assertIn("estimated hand-to-mouth gesture", html)
+
+
 if __name__ == "__main__":
     unittest.main()
 

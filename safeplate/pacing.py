@@ -98,6 +98,7 @@ class Meal:
         self._loss_open = False
         self._recorded_until = -1e9
         self._recorded_close = False
+        self._recorded_why = ""        # why the reminder banner is up: "close" (gap below plan), "drink", "both", or ""
         self._first_t: float | None = None
         self._ev: _Open | None = None
         self._armed = False
@@ -239,6 +240,7 @@ class Meal:
             self.bites_since_sip = 0
             self._tl(ev.start, "cup", "Estimated cup-to-mouth gesture")
             self._recorded_until, self._recorded_close = now + SHOW_RECORDED_S, False
+            self._recorded_why = ""
             self.message = "Estimated cup-to-mouth gesture"
         else:
             close = False
@@ -253,11 +255,13 @@ class Meal:
             self.last_gesture_start = ev.start
             self._tl(ev.start, "gesture", "Estimated hand-to-mouth gesture")
             self._recorded_until, self._recorded_close = now + SHOW_RECORDED_S, close
+            self._recorded_why = "close" if close else ""
             if close:
                 self._tl(ev.start, "short_interval", "Observed interval below the configured care-plan setting")
             if c.sip_after_bites and self.bites_since_sip == c.sip_after_bites:
                 self.reminder_events += 1
                 self._recorded_until, self._recorded_close = now + SHOW_RECORDED_S, True
+                self._recorded_why = "both" if close else "drink"
                 self._tl(ev.start, "reminder", f"Configured reminder: drink after {c.sip_after_bites} gestures")
             self.message = ("Estimated hand-to-mouth gesture, closer than the plan's gap" if close
                             else "Estimated hand-to-mouth gesture")
@@ -295,6 +299,10 @@ class Meal:
         if now < self._recorded_until:
             return INTERVAL_REMINDER if self._recorded_close else GESTURE_RECORDED
         return OBSERVING
+
+    def reminder_why(self, now: float) -> str:
+        """While the reminder state is up: "close", "drink" or "both" (else ""). Lets the banner say WHICH reminder."""
+        return self._recorded_why if (now < self._recorded_until and self._recorded_close) else ""
 
     def recent_timeline(self, now: float, window_s: float = 120.0) -> list[dict]:
         return [e for e in self.timeline if now - e["t"] <= window_s]
