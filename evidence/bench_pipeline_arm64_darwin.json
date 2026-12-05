@@ -1,0 +1,72 @@
+{
+ "meta": {
+  "machine": "arm64",
+  "platform": "macOS-26.2-arm64-arm-64bit-Mach-O",
+  "python": "3.13.3",
+  "torch": "2.15.0",
+  "ultralytics": "8.4.227",
+  "emulated_camera_fps": 10,
+  "seconds": 20.0,
+  "input": "still image (ultralytics bus.jpg) 640x480: compute cost only, not accuracy",
+  "when": "2026-12-05 14:05"
+ },
+ "results": [
+  {
+   "config": "A",
+   "imgsz": 640,
+   "det_every": 1,
+   "device": "cpu",
+   "frames_processed": 198,
+   "frames_emitted": 200,
+   "frames_dropped": 2,
+   "dropped_pct": 1.0,
+   "processed_fps": 9.88,
+   "capacity_fps": 12.9,
+   "latency_ms_p50": 76.6,
+   "latency_ms_p95": 84.6,
+   "latency_ms_max": 129.0,
+   "peak_rss_mb": 430,
+   "cpu_cores_used_mean": 1.67,
+   "detector_calls": 198,
+   "pose_calls": 198
+  },
+  {
+   "config": "B",
+   "imgsz": 320,
+   "det_every": 1,
+   "device": "cpu",
+   "frames_processed": 199,
+   "frames_emitted": 200,
+   "frames_dropped": 1,
+   "dropped_pct": 0.5,
+   "processed_fps": 9.98,
+   "capacity_fps": 29.0,
+   "latency_ms_p50": 34.0,
+   "latency_ms_p95": 35.5,
+   "latency_ms_max": 137.4,
+   "peak_rss_mb": 216,
+   "cpu_cores_used_mean": 0.64,
+   "detector_calls": 199,
+   "pose_calls": 199
+  },
+  {
+   "config": "C",
+   "imgsz": 320,
+   "det_every": 3,
+   "device": "cpu",
+   "frames_processed": 200,
+   "frames_emitted": 200,
+   "frames_dropped": 0,
+   "dropped_pct": 0.0,
+   "processed_fps": 10.02,
+   "capacity_fps": 32.2,
+   "latency_ms_p50": 25.9,
+   "latency_ms_p95": 47.4,
+   "latency_ms_max": 49.4,
+   "peak_rss_mb": 152,
+   "cpu_cores_used_mean": 0.6,
+   "detector_calls": 67,
+   "pose_calls": 200
+  }
+ ]
+}
