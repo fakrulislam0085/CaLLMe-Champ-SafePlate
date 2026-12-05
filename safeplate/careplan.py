@@ -569,7 +569,10 @@ def live_notes_html(plan: CarePlan | None) -> str:
     p = active({"active": plan}) if plan is not None else None
     if p is None:
         return ""
-    items = [("Pacing", i.text) for i in p.pacing] + [("Supervision", i.text) for i in p.supervision]
+    def bare(k, t):
+        return t[len(k) + 1:].strip() if t.lower().startswith(k.lower() + ":") else t
+
+    items = [("Pacing", bare("Pacing", i.text)) for i in p.pacing] + [("Supervision", bare("Supervision", i.text)) for i in p.supervision]
     if p.texture:
         items.append(("Texture", p.texture.text))
     if p.liquid:

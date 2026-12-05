@@ -7,7 +7,7 @@ Written 5 Dec 2026 by Uluhan on a MacBook (Apple M1, 8 GB, Python 3.13, Gradio 6
 
 | Claim | Evidence | Conditions | Limitations |
 |---|---|---|---|
-| The plate check never crashes and never guesses on a model problem (server down, timeout, HTTP error, broken / empty / cut-off / oversized JSON, wrong types, missing photo) | `python plate.py --selftest` → 71 checks pass; `python bite_test.py --selftest` → 82 tests pass (incl. state cards, escaping of model text) | Mocked servers and fake responses, on my Mac | Not run against a real VLM by me. A real model can still be wrong about what it sees |
+| The plate check never crashes and never guesses on a model problem (server down, timeout, HTTP error, broken / empty / cut-off / oversized JSON, wrong types, missing photo) | `python plate.py --selftest` → 71 checks pass; `python bite_test.py --selftest` → 102 tests pass (incl. state cards, escaping of model text) | Mocked servers and fake responses, on my Mac | Not run against a real VLM by me. A real model can still be wrong about what it sees |
 | No food is ever shown as "OK / safe": best case is "Observation available - review required"; liquid, firm, unknown, unsure, or invented textures need review | `safeplate/tests/test_render.py`, `plate.py --selftest` | Rule logic | Texture comes from a photo; the VLM can call a hard food "soft" and it would only get "No care-plan flag found". That error is **not measured** |
 | The care-plan sentence is built by code; no language model is called by default (1 model call per plate instead of up to 2) | `test_sentence_is_deterministic_and_makes_no_model_call`; `plate.explain` code (LLM only with `SAFEPLATE_LLM_SENTENCE=1`) | By construction | Token count of the removed Qwen call was not measured |
 | No language model runs in the camera loop | Code: `bite_test.process` calls only `Perception.observe` and `Meal.update` | By construction | A reading of the code, not a runtime measurement |
@@ -21,6 +21,9 @@ Written 5 Dec 2026 by Uluhan on a MacBook (Apple M1, 8 GB, Python 3.13, Gradio 6
 | Gesture logic on a staged protocol (20 hand, 10 cup, 10 decoys, 5 interruptions × 5 seeds) | `evidence/gesture_eval_sim.json`, `EVAL.md` §1 | SIMULATION through the real engine: 100/100 hand, 50/50 cup, 0/50 decoys, 0/25 counted in interruptions | Perfect only on our own noise model. Camera validation PENDING |
 | Code around the plate model costs ~0.13 s of a ~3.4 s check; request ~60 KB at 896 px | `evidence/plate_overhead.json` | MEASURED here with an instant stub; model time QUOTED from Arif | Synthetic image; real photos give larger requests |
 | Offline smoke test passes with outbound traffic blocked | `evidence/offline_smoke_os_sandbox.json`, `offline_check_offline_smoke.json` | MEASURED: real pose + detector inference, rhythm render, plate against a local stub; Python guard (0 outside attempts) and macOS `sandbox-exec` outbound block (control to 1.1.1.1 refused) | Not Wi-Fi off; real VLM not part of it |
+| Care-plan import: nothing is inferred; draft never active; confirmed plan drives plate review and the Live Rhythm interval | `safeplate/tests/test_careplan.py` (20 tests: complete, missing, conflicting, negation/exceptions, IDDSI verbatim, malformed model JSON, unreadable image, VLM down, draft inert, plate review, no-number = no interval reminders, interval reaches Live Rhythm, replace/clear, injected text inert) | Deterministic tests; model replies are SIMULATED by a local stub | Not a test of any real model |
+| Text extraction matches hand-made truth on the fictional document | `evidence/careplan_extraction.json` (`python -m safeplate.eval.careplan_eval`) | MEASURED, deterministic parser, no model: texture, liquid, interval exact; avoid 4/4, pacing 2/2, supervision 2/2; conditional kept whole; no IDDSI invented; 1.4 ms | The fixture was written alongside the parser, so this shows the parser works on its target format, **not** that it generalises to real clinic letters |
+| Image extraction with a real local VLM | same file, `image_path` | **NOT RUN**: no Ollama / LM Studio on this Mac. Latency, tokens and correctness for the image path are therefore **unknown** | Run `python -m safeplate.eval.careplan_eval` on a laptop with the VLM loaded; it records seconds, tokens and the same scores |
 | Missing model files / servers give a status card, not a crash; weights are never downloaded | Clicked "Start meal" with no `yolo11n-pose.pt` → "Tracking unavailable: Missing model file…" (manual, Gradio 6.33 on my Mac) | One manual check | — |
 
 ## Not measured (do not claim)
@@ -30,6 +33,14 @@ Written 5 Dec 2026 by Uluhan on a MacBook (Apple M1, 8 GB, Python 3.13, Gradio 6
 - A Wi-Fi-off run of the full app with a real VLM.
 - Anything about people with swallowing difficulties: no user testing, no clinician review. The food list and timings are example values.
 - Whether the VLM's texture word is right.
+
+## Care-plan import: limits (do not claim more)
+- It copies and checks wording; it does **not** verify that a plan is correct, current or clinically appropriate, and it gives no advice. The person or carer confirms every entry.
+- The vision model may misread a photo. Mitigations that exist: quoted text must appear in the model's own transcription, the original wording is shown beside every item, and nothing is active before confirmation. Misreads that look plausible can still pass a careless review.
+- Plate comparison only matches words in the plan's avoid list with the model's food names (and a pure property word such as "hard"). A food described under a different name, or a hidden ingredient, is not caught. Texture, liquid thickness and IDDSI level are **never** judged from a photo.
+- Only a minimum time between bites/mouthfuls/gestures with explicit units becomes a number. Rates ("3 per minute"), ranges, maxima and times between sips are kept as text for the caregiver and not used.
+- Live loop is unchanged: no extra model call. Qualitative pacing and supervision text is displayed, not enforced.
+- Privacy: plans live in the browser session's memory only; no file or log is written by this code; uploaded photos sit in the app's private Gradio temp folder until the cache cleanup (≤ 15 min) or restart. **Clear everything** removes the draft, the active plan, the typed text and the photo from the page, but does not shred the temp file immediately.
 
 ## Trade-off we chose (live counting)
 A gesture needs **2 near-mouth frames**. This removes one-frame noise (6 false counts in the simulation) but a real bite seen in only one frame

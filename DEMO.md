@@ -2,6 +2,19 @@
 
 **Rule: say "live" only for what is running live. Say "recorded" for anything pre-recorded.** Never present a fixed result as live inference.
 
+## Care-plan demo (one uninterrupted run, ~2 min; do this first, then continue with the script below)
+Fictional document only: `safeplate/fixtures/careplan_fictional.png` (also printable; its text is `careplan.FICTIONAL_EXAMPLE`).
+| # | Do | Say | If it fails |
+|---|---|---|---|
+| A | Show the printed/on-screen fictional care plan | "This is a made-up clinician document. No real patient data is used or stored." | — |
+| B | Tab **Care plan** → upload the PNG (or webcam) → **Extract instructions** | "The local vision model reads it on this laptop. One call, no cloud." | VLM down → red card "The photo could not be read": paste the text or press **Insert a fictional example** → **Extract** (deterministic parser) |
+| C | Read the yellow **Draft ready: not active yet** card and the table: each extracted line next to its original wording; point at the conditional "popcorn unless softened in milk" kept whole and at the warnings | "Nothing is active yet. The 20-second interval was computed by code from the words 'at least 20 seconds between bites', not by the model." | Edit any box; an interval without units is refused |
+| D | Tick the box → **Confirm and use this care plan**; the top badge turns to **✔ Care plan active** | "Only a confirmed plan is ever used. Importing another plan will not replace this one until I confirm it." | — |
+| E | Tab **1 · Before the meal** → plate photo → **Look at my plate** | "Results say *potential mismatch*, *insufficient information* or *no observed mismatch — physical verification still required*. Never 'safe'. A photo cannot judge thickness or texture." | — |
+| F | Tab **2 · During the meal** → **Start meal**: the caregiver card shows the pacing/supervision wording as written; the banner uses the 20 s interval | "Live Rhythm uses only the interval the plan states. A plan with no number gives observation only." | — |
+| G | Do two gestures closer than 20 s apart, then **End meal and show summary** | "Estimates and what it discarded. It does not decide safety." | — |
+Finish with **Clear everything** to show the reset.
+
 ## Script (live, on the demo laptop, ~90 s). Ten steps
 | # | Do | Say | If it fails |
 |---|---|---|---|
