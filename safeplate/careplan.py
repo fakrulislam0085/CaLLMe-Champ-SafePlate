@@ -52,6 +52,7 @@ class CarePlan:
     status: str = "draft"            # draft | confirmed
     warnings: list = field(default_factory=list)
     document_text: str = ""          # memory only; shown beside the draft for review
+    demo: bool = False               # the built-in FICTIONAL example, activated by one click; never a real plan
 
     def is_empty(self) -> bool:
         return not (self.texture or self.liquid or self.prohibited or self.pacing or self.supervision or self.other
@@ -527,6 +528,9 @@ def badge_html(state: dict | None) -> str:
     if a is not None:
         extra = (' <span class="cp-pill cp-draft">▲ A draft change is waiting for confirmation. The plan above stays active until then.</span>' if d else "")
         iv = f"{a.interval_s:g} s minimum between hand-to-mouth gestures" if a.interval_s is not None else "no numerical pacing interval (observation only)"
+        if a.demo:
+            return (f'<div class="cp-badge cp-on" role="status"><b>✔ DEMO care plan active</b> (a fictional example, not a real plan) · {e(iv)}. '
+                    f'Press “Clear everything” in the Care plan tab to remove it.{extra}</div>')
         return (f'<div class="cp-badge cp-on" role="status"><b>✔ Care plan active</b> (confirmed by you) · {e(iv)}.{extra}</div>')
     if d is not None:
         return ('<div class="cp-badge cp-draft" role="status"><b>▲ Draft only: not active.</b> Review it and press “Confirm” '
@@ -580,7 +584,8 @@ def live_notes_html(plan: CarePlan | None) -> str:
     if not items and p.interval_s is None:
         return ""
     body = "".join(f"<li><b>{e(k)}:</b> {e(v)}</li>" for k, v in items)
-    head = ("Confirmed care plan, for the caregiver. Shown as written: SafePlate does not measure or enforce these."
+    head = (("DEMO care plan (fictional example), for the caregiver. " if p.demo else "Confirmed care plan, for the caregiver. ")
+            + "Shown as written: SafePlate does not measure or enforce these."
             + (f" Live Rhythm uses only the {p.interval_s:g} s interval." if p.interval_s is not None
                else " No numerical interval was given, so Live Rhythm observes and counts only."))
     return f'<div class="sp-note-card" role="note"><b>{e(head)}</b><ul>{body}</ul></div>'
@@ -597,6 +602,14 @@ Take small mouthfuls and eat slowly
 Supervision: Someone should sit with the person during meals
 Sit fully upright for the whole meal
 """
+
+def demo_plan() -> CarePlan:
+    """The built-in FICTIONAL example as a plan, read by the same rules as any typed text and flagged demo.
+    It is only ever used after the user presses the demo button (an explicit action); it is never active by default."""
+    p = parse_text(FICTIONAL_EXAMPLE, "manual_text")
+    p.demo = True
+    return p
+
 
 CSS = """
 .cp-badge{border:1px solid #ddd3f2;border-left:12px solid #8a57e0;border-radius:16px;background:#fff;padding:14px 22px;font-size:1.15rem;margin:0 0 14px}

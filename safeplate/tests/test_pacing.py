@@ -214,7 +214,7 @@ class TestPacing(unittest.TestCase):
 
 class TestReminderStaysUp(unittest.TestCase):
     def test_short_gap_reminder_stays_up_longer_than_a_plain_gesture(self):
-        from safeplate.pacing import GESTURE_RECORDED, INTERVAL_REMINDER, OBSERVING, SHOW_RECORDED_S, SHOW_REMINDER_S
+        from safeplate.pacing import INTERVAL_REMINDER, OBSERVING, SHOW_RECORDED_S, SHOW_REMINDER_S
         self.assertGreater(SHOW_REMINDER_S, SHOW_RECORDED_S)
         d = Driver(min_gap_s=15, sip_after_bites=0).ready()
         d.gesture(1.0); d.away(1.0); d.gesture(1.0)

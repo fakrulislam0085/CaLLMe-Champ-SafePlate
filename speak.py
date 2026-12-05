@@ -4,7 +4,7 @@ Graft from Arif's LabelGuard (his speak.py, in this repo's history at tag solo-b
 synthesiser through PowerShell, cached by text. Nothing is downloaded, nothing leaves the laptop.
 SafePlate adds say(): plays in a background thread and never blocks the live loop; if a sentence
 is already being spoken, the new one is skipped (no queue of stale reminders).
-On a laptop that is not Windows, say() does nothing.
+On macOS the built-in `say` command is used (offline). On any other system say() does nothing: check available().
 """
 from __future__ import annotations
 
@@ -18,6 +18,11 @@ import threading
 _DIR = os.path.join(tempfile.gettempdir(), "safeplate_tts")
 _TIMEOUT_S = 20
 _busy = threading.Lock()
+
+
+def available() -> bool:
+    """True where a built-in offline voice exists (Windows System.Speech, macOS `say`)."""
+    return sys.platform in ("win32", "darwin")
 
 
 def speak_to_wav(text: str) -> str | None:
@@ -57,6 +62,11 @@ def speak_to_wav(text: str) -> str | None:
 
 def _play(text: str, play: bool) -> None:
     try:
+        if sys.platform == "darwin":
+            text = " ".join(str(text or "").split())
+            if text and play:
+                subprocess.run(["say", "--", text], timeout=_TIMEOUT_S, capture_output=True)   # list argv: no shell
+            return
         path = speak_to_wav(text)
         if path and play:
             import winsound

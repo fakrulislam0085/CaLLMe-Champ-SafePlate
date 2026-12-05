@@ -14,6 +14,7 @@ import os
 import shutil
 import sys
 import tempfile
+import html
 import threading
 import time
 
@@ -31,7 +32,8 @@ def selftest():
     suite = unittest.defaultTestLoader.loadTestsFromNames(["safeplate.tests.test_pacing", "safeplate.tests.test_vision",
                                                            "safeplate.tests.test_render",
                                                            "safeplate.tests.test_rhythm", "safeplate.tests.test_speech_gate",
-                                                           "safeplate.tests.test_theme", "safeplate.tests.test_timer_vs_rhythm", "safeplate.tests.test_careplan"])
+                                                           "safeplate.tests.test_theme", "safeplate.tests.test_timer_vs_rhythm", "safeplate.tests.test_careplan",
+                                                           "safeplate.tests.test_speak"])
     res = unittest.TextTestRunner(verbosity=0).run(suite)
     if not res.wasSuccessful():
         sys.exit(1)
@@ -61,10 +63,10 @@ from safeplate.speech_gate import SpeechGate  # noqa: E402
 from safeplate.pacing import Meal, PacingConfig  # noqa: E402
 from safeplate.vision import FrameState, Perception, PerceptionUnavailable  # noqa: E402
 
-SPEAK = True
+SPEAK = speak.available()      # False where no offline voice exists: never pretend to speak
 # Neutral wording. The interval and the drink reminder are the CARE-PLAN settings above, not advice from the system.
-SAY = {"short_interval": "Shorter than your care plan's interval.",
-       "reminder": "Drink reminder from your care plan.",
+SAY = {"short_interval": "Shorter than the configured interval.",
+       "reminder": "Drink reminder, as configured.",
        "gesture": "Gesture recorded.", "cup": "Cup gesture recorded.",
        "lost": "Tracking unavailable.", "summary": "Meal ended."}
 speak.warm(list(SAY.values()))
@@ -138,6 +140,7 @@ class Session:
         self.gate = SpeechGate()
         self.spoken_t = -1e9
         self.error = None
+        self.lock = threading.RLock()  # the camera stream and the 0.5 s timer both drive the (not thread-safe) engine
         self.shown = {}                # what the browser already shows, per panel: send only what changed (no flashing)
 
 
@@ -156,7 +159,7 @@ def panels(sess):
     """(banner, counters, timeline) HTML from the engine state. Cheap: no model calls."""
     now = time.monotonic()
     if sess is not None and sess.error:
-        return (f'<div class="sp-banner sp-alert" role="status">Tracking unavailable<small>{sess.error}</small></div>',
+        return (f'<div class="sp-banner sp-alert" role="status">Tracking unavailable<small>{html.escape(str(sess.error))}</small></div>',
                 rhythm.counters_html(None), rhythm.timeline_html(None, now))
     meal = sess.meal if sess else None
     if sess is not None and sess.state == "ended":
@@ -169,13 +172,14 @@ def pause_resume(sess):
     if sess is None or sess.state not in ("running", "paused"):
         return (sess, *panels(sess))
     now = time.monotonic()
-    if sess.state == "running":
-        sess.meal.pause(now)
-        sess.state = "paused"
-    else:
-        sess.meal.resume(now)
-        sess.state = "running"
-    sess.shown.clear()                 # this click sends the panels itself: let the next tick re-compare
+    with sess.lock:
+        if sess.state == "running":
+            sess.meal.pause(now)
+            sess.state = "paused"
+        else:
+            sess.meal.resume(now)
+            sess.state = "running"
+        sess.shown.clear()                 # this click sends the panels itself: let the next tick re-compare
     return (sess, *panels(sess))
 
 
@@ -183,9 +187,10 @@ def end_meal(sess):
     if sess is None:
         return (sess, *panels(sess), render.summary_html(None))
     now = time.monotonic()
-    sess.meal.tick(now)
-    sess.state = "ended"
-    sess.shown.clear()
+    with sess.lock:
+        sess.meal.tick(now)
+        sess.state = "ended"
+        sess.shown.clear()
     if SPEAK and sess.gate.allow("summary", now):
         speak.say(SAY["summary"])
     return (sess, *panels(sess), render.summary_html(sess.meal))
@@ -204,9 +209,10 @@ def process(frame, sess, show_overlay):
         return gr.update(), sess
     t0 = time.monotonic()
     obs, img = _PERC.observe(frame, t0, sess.fs, draw=bool(show_overlay))
-    sess.meal.update(obs)
-    sess.frames += 1
-    maybe_speak(sess, t0)
+    with sess.lock:
+        sess.meal.update(obs)
+        sess.frames += 1
+        maybe_speak(sess, t0)
     sess.lat.append(time.monotonic() - t0)
     return (img if img is not None else gr.update()), sess
 
@@ -216,21 +222,25 @@ def tick(sess):
     if sess is None:
         return gr.update(), gr.update(), gr.update(), gr.update()
     now = time.monotonic()
-    if sess.state == "running":
-        sess.meal.tick(now)
-        maybe_speak(sess, now)
-    banner_h, counters_h, timeline_h = panels(sess)
+    with sess.lock:
+        if sess.state == "running":
+            sess.meal.tick(now)
+            maybe_speak(sess, now)
+        banner_h, counters_h, timeline_h = panels(sess)
+        n_timeline = len(sess.meal.timeline)
     # Re-sending identical HTML makes the text flash. The timeline moves with the clock, so it is refreshed about once a
     # second, or at once when a new event appears; the diagnostics every 3 s (they are folded away).
-    n_events = len(sess.meal.timeline)
-    wanted = {"banner": banner_h, "counters": counters_h, "timeline": (timeline_h, n_events, int(now))}
+    # The timeline's SVG differs on every tick (marks drift with the clock), so it is keyed on "new event or new second",
+    # never on its own markup. Comparing the markup would re-send it every tick.
+    wanted = {"banner": (banner_h, banner_h), "counters": (counters_h, counters_h),
+              "timeline": ((n_timeline, int(now)), timeline_h)}
     out = []
-    for key, val in wanted.items():
-        if sess.shown.get(key) == val:
+    for key, (cmp_key, panel_html) in wanted.items():
+        if sess.shown.get(key) == cmp_key:
             out.append(gr.update())
         else:
-            sess.shown[key] = val
-            out.append(val[0] if key == "timeline" else val)
+            sess.shown[key] = cmp_key
+            out.append(panel_html)
     d_key = int(now // 3)
     if sess.shown.get("diag") == d_key:
         out.append(gr.update())
@@ -305,8 +315,11 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
     with gr.Row(equal_height=True, elem_id="sp-settings"):
         text_size = gr.Radio(["Normal", "Large", "Extra large"], value="Normal", label="Text size", scale=3)
         with gr.Accordion("Voice options", open=False, elem_classes="sp-acc"):
-            speak_box = gr.Checkbox(value=True, label="Speak care-plan reminders and tracking status (offline voice)")
-            confirm_box = gr.Checkbox(value=False, label="Also speak a short confirmation for each estimated gesture")
+            speak_box = gr.Checkbox(label=("Speak configured reminders and tracking status (offline voice)" if speak.available()
+                         else "Spoken reminders are not available on this computer (no offline voice found)"),
+                         value=speak.available(), interactive=speak.available())
+            confirm_box = gr.Checkbox(value=False, label="Also speak a short confirmation for each estimated gesture",
+                                      interactive=speak.available())
     text_size.change(None, text_size, None, js=theme.TEXT_SIZE_JS)
     plan_badge = gr.HTML(careplan.badge_html(None))
     live_plan = gr.HTML("", render=False)      # shown in the During tab

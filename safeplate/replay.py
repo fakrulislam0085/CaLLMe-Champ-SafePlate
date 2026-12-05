@@ -5,7 +5,7 @@ with a permanent "SIMULATION" banner. It exercises the real pacing engine, not a
 """
 from __future__ import annotations
 
-from .pacing import LOW_CONFIDENCE, NO_PERSON, OK, Meal, Obs, PacingConfig
+from .pacing import NO_PERSON, OK, Meal, Obs, PacingConfig
 
 # (seconds, state). Deterministic. states: away | near | cup | <tracking quality>
 SCRIPT = [
