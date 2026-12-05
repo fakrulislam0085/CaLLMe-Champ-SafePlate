@@ -1,14 +1,13 @@
 # SafePlate evidence (what is measured, what is not)
 
 Every number below traces to a file in `evidence/` or to a command you can re-run. Nothing here is a clinical result.
-Written 5 Dec 2026 by Uluhan on a MacBook (Apple M1, 8 GB, Python 3.13, Gradio 6.33). **That Mac has no Ollama / LM Studio and no
-`yolo11n-pose.pt`, so the real VLM and the real pose model were NOT run by me.** Their numbers come from teammates' laptops and are labelled.
+Written 5 Dec 2026 by Uluhan on a MacBook (Apple M1, 8 GB, Python 3.13, Gradio 6.33). **That Mac has no Ollama / LM Studio, so the real VLM was NOT run by me.** Real YOLO11n-pose / YOLO11n inference WAS run here (benchmark and smoke test, still photos only; no recorded meal). Teammates' numbers are labelled as quoted.
 
 ## Claims
 
 | Claim | Evidence | Conditions | Limitations |
 |---|---|---|---|
-| The plate check never crashes and never guesses on a model problem (server down, timeout, HTTP error, broken / empty / cut-off / oversized JSON, wrong types, missing photo) | `python plate.py --selftest` → 71 checks pass; `python bite_test.py --selftest` → 49 tests pass (incl. state cards, escaping of model text) | Mocked servers and fake responses, on my Mac | Not run against a real VLM by me. A real model can still be wrong about what it sees |
+| The plate check never crashes and never guesses on a model problem (server down, timeout, HTTP error, broken / empty / cut-off / oversized JSON, wrong types, missing photo) | `python plate.py --selftest` → 71 checks pass; `python bite_test.py --selftest` → 82 tests pass (incl. state cards, escaping of model text) | Mocked servers and fake responses, on my Mac | Not run against a real VLM by me. A real model can still be wrong about what it sees |
 | No food is ever shown as "OK / safe": best case is "Observation available - review required"; liquid, firm, unknown, unsure, or invented textures need review | `safeplate/tests/test_render.py`, `plate.py --selftest` | Rule logic | Texture comes from a photo; the VLM can call a hard food "soft" and it would only get "No care-plan flag found". That error is **not measured** |
 | The care-plan sentence is built by code; no language model is called by default (1 model call per plate instead of up to 2) | `test_sentence_is_deterministic_and_makes_no_model_call`; `plate.explain` code (LLM only with `SAFEPLATE_LLM_SENTENCE=1`) | By construction | Token count of the removed Qwen call was not measured |
 | No language model runs in the camera loop | Code: `bite_test.process` calls only `Perception.observe` and `Meal.update` | By construction | A reading of the code, not a runtime measurement |
@@ -17,12 +16,17 @@ Written 5 Dec 2026 by Uluhan on a MacBook (Apple M1, 8 GB, Python 3.13, Gradio 6
 | Gemma 3 4B plate read takes ~53–64 s on a CPU-only Snapdragon X laptop | `README.md` (Ayşe, self-reported) | Ayşe's Zenbook A14, plugged in | Not reproduced by us; different model and laptop from the row above, so **not a like-for-like speed comparison** |
 | Live loop ~14–16 FPS (pose every frame, detector 1 frame in 3, 320 px); battery drops YOLO from 14.2 to 4.6 FPS | `README.md` (Ayşe, self-reported) | Still test image, not a recorded meal | No per-frame p50/p95 on a real meal; effect of 4.6 FPS on counts not measured on real video (only simulated at 4 FPS) |
 | Our code makes no outside connection in the logged runs | `evidence/offline_check_*.json` (Arif: 0 attempts; app 6 local connections) and `offline_check_app_uluhan_m1_launch_only.json` (mine: UI served, 0 attempts, **no model inference**) | `offline_guard.py` watches Python-level sockets only | Not a Wi-Fi-off run; native code and the browser are not watched. Say "no outside connection attempts in our logged runs", not "verified offline" |
+| Live pipeline cost: 320 px + detector on every 3rd frame vs 640 px + detector every frame | `evidence/bench_pipeline_arm64_darwin.json`, `python bench_pipeline.py` | MEASURED, Apple M1 CPU, 10 fps emulated camera, 20 s per config, still photo. C: 25.9 ms p50 / 47.4 ms p95, 152 MB peak RSS, 0 % dropped; A: 76.6 / 84.6 ms, 430 MB, 1 % dropped | Compute only; accuracy effect of 320 px on real gestures not measured; peak RSS sampled every 50 ms |
+| Activity-aware reminders vs a fixed 15 s timer | `evidence/timer_vs_rhythm_sim.json`, `EVAL.md` §2 | SIMULATION, 5 staged sessions: 7.4 vs 50.8 prompts per session; 0.2 vs 45.4 with no gesture nearby; 0 vs 1.2 during lost tracking | Timer is a simple baseline; depends on detector really seeing gestures |
+| Gesture logic on a staged protocol (20 hand, 10 cup, 10 decoys, 5 interruptions × 5 seeds) | `evidence/gesture_eval_sim.json`, `EVAL.md` §1 | SIMULATION through the real engine: 100/100 hand, 50/50 cup, 0/50 decoys, 0/25 counted in interruptions | Perfect only on our own noise model. Camera validation PENDING |
+| Code around the plate model costs ~0.13 s of a ~3.4 s check; request ~60 KB at 896 px | `evidence/plate_overhead.json` | MEASURED here with an instant stub; model time QUOTED from Arif | Synthetic image; real photos give larger requests |
+| Offline smoke test passes with outbound traffic blocked | `evidence/offline_smoke_os_sandbox.json`, `offline_check_offline_smoke.json` | MEASURED: real pose + detector inference, rhythm render, plate against a local stub; Python guard (0 outside attempts) and macOS `sandbox-exec` outbound block (control to 1.1.1.1 refused) | Not Wi-Fi off; real VLM not part of it |
 | Missing model files / servers give a status card, not a crash; weights are never downloaded | Clicked "Start meal" with no `yolo11n-pose.pt` → "Tracking unavailable: Missing model file…" (manual, Gradio 6.33 on my Mac) | One manual check | — |
 
 ## Not measured (do not claim)
 - Bite / sip counting accuracy on real eating video (no annotated recordings exist). Only simulated logic.
-- Pose model behaviour on my Mac (weights not present); latency, FPS and peak RAM of the **integrated** app.
-- Peak RAM of the app; GPU memory.
+- Pose behaviour on real eating video (only still photos were run). Latency / FPS / RAM of the **integrated Gradio app** (the benchmark times the pipeline, not the UI).
+- GPU memory; any accelerator (everything measured here is CPU).
 - A Wi-Fi-off run of the full app with a real VLM.
 - Anything about people with swallowing difficulties: no user testing, no clinician review. The food list and timings are example values.
 - Whether the VLM's texture word is right.
@@ -45,9 +49,9 @@ stream; and the core features must not stop when Wi-Fi does. The expensive seman
 ## Rubric coverage (my conservative estimate, not the organisers' score)
 | Criterion | Max | Evidence available | Remaining gaps | Estimate |
 |---|---:|---|---|---:|
-| Efficiency | 30 | VLM seconds + tokens at 2 resolutions with the quality trade-off (Arif); one LM call removed; 320 px / 1-in-3 detector (Ayşe); battery effect | No integrated-app p50/p95, RAM, or baseline-vs-optimised on one device; Gemma vs Qwen3-VL not like-for-like | 18–22 |
-| Technical quality | 20 | Failure handling, 120 checks, deterministic rules, paired simulation | Detector accuracy on real meals; pose path not run by me; UI only partly exercised | 12–15 |
-| Presentation | 20 | Clear problem/outcome; honest limits | Live demo not yet rehearsed end to end on the demo laptop | 12–16 |
+| Efficiency | 30 | VLM seconds + tokens at 2 resolutions with the quality trade-off (Arif); one LM call removed; measured A/B/C pipeline on one device (p50/p95, RAM, CPU, drops); fixed-timer comparison | Pipeline accuracy effect not measured; no integrated-app UI timing; Gemma vs Qwen3-VL not like-for-like | 20–24 |
+| Technical quality | 20 | Failure handling, 153 checks, deterministic rules, staged-protocol evaluation, real pose inference run, offline smoke test | Detector accuracy on real meals; no annotated clips | 13–16 |
+| Presentation | 20 | Redesigned large-type, high-contrast UI; Live Rhythm view; 10-step demo; JURY.md | Live demo not yet rehearsed end to end on the demo laptop | 13–17 |
 | Novelty and impact | 20 | Real need; during-meal support vs printed sheet | No user test; no measured comparison with alternatives | 11–15 |
-| **Base total** | **90** | | | **≈ 53–68** |
+| **Base total** | **90** | | | **≈ 57–72** (an estimate, not an achieved score) |
 | Genuine VLM bonus | ? | A real VLM (Gemma 3 4B or Qwen3-VL 4B) reads the plate, once per meal | Bonus amount unconfirmed | — |

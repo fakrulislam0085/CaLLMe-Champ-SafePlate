@@ -2,17 +2,25 @@
 
 **Rule: say "live" only for what is running live. Say "recorded" for anything pre-recorded.** Never present a fixed result as live inference.
 
-## Script (live, on the demo laptop, ~75 s)
-| s | Do | Say | If it fails |
+## Script (live, on the demo laptop, ~90 s). Ten steps
+| # | Do | Say | If it fails |
 |---|---|---|---|
-| 0–10 | Slide/voice: one sentence of the problem | "After a stroke, eating too fast can send food the wrong way. Today people have a printed sheet and, at best, a carer." | — |
-| 10–35 | Tab **1 · Before the meal**: photo of a real plate (known-good photo, 2–3 foods) → **Look at my plate** | "A small vision-language model reads the plate **on this laptop**. It says what it sees; **code** checks it against the care plan. Nothing is called safe: the best answer is 'review required'." Point at the state banner, the "Needs your review" tags, and the seconds + tokens line | Model server down → card says **Model unavailable**: show it, say "it refuses to guess", switch to the recorded clip |
-| 35–60 | Tab **2 · During the meal** → **Start meal** → camera. Do 2 hand-to-mouth gestures, 1 cup gesture | "Only a small pose model and plain rules run here. No language model in the camera loop. These are **estimated gestures**, not swallows." | Missing weights → "Tracking unavailable" card; fix before the pitch, not during |
-| 60–75 | Cover the camera / step out of frame for 2 s | "When tracking is lost it says so, stops the timer, and does **not** invent a count." | — |
-| 75–90 | **End meal and show summary** | "Estimates, plus what it threw away as uncertain. It does not replace the care plan or a clinician." | — |
+| 1 | Open the app (light theme, projector zoom). Point at the header and the "Please note" card | "Everything here runs on this laptop. It shows what a camera can observe; it does not decide what is safe." | App will not open → recorded clip |
+| 2 | Tab **1 · Before the meal** → known-good plate photo → **Look at my plate** | "A small vision-language model reads the plate on this laptop; code checks the care plan." | Model server down → card **Model unavailable**: "it refuses to guess" |
+| 3 | Point at the state card, the tags ("Needs your review", "Matches a care-plan flag") and the seconds + tokens line | "Nothing is called safe. The best answer is 'review required'." | — |
+| 4 | Tab **2 · During the meal** → mode **Hands** → **Start meal** → allow camera | "Only a small pose model and plain rules run here. No language model in the camera loop." | Missing weights → "Tracking unavailable" card; fix before the pitch |
+| 5 | Do 2 hand-to-mouth gestures: the state card shows **GESTURE RECORDED (estimated)**, counters move, the timeline gets a dot | "Estimated gestures, not swallows." | — |
+| 6 | Do the second gesture sooner than the configured interval | "This gesture was closer than the care plan's interval: a triangle, and a spoken reminder." | — |
+| 7 | One cup-to-mouth gesture (square on the timeline) | "Cups are a separate count." | — |
+| 8 | Cover the camera or step away for 2 s | "Tracking interrupted: timer stops, nothing is invented, and a gesture cut by the loss is discarded." | — |
+| 9 | Press **Pause / resume** once, then **Play SIMULATION replay** only if time allows | "That panel is a scripted simulation, labelled as such." | Skip it |
+| 10 | **End meal and show summary** (tab 3) | "Estimates, intervals, and what it threw away as uncertain. It does not replace the care plan or a clinician." | — |
 
-Evidence to show on one slide (all from `EVIDENCE.md`): plate read 896 px vs 448 px (seconds, tokens, foods missed), 120 checks passing,
-paired simulation (old 10/16 → new 15/16 scenarios; precision 0.68 → 1.00; recall 1.00 → 0.92), offline log "0 outside attempts in our logged runs".
+Use **Text size → Large / Extra large** (top of the page) if the room is far from the screen.
+
+Evidence slide (all in `EVAL.md` / `EVIDENCE.md`, each labelled measured / quoted / simulation): live pipeline 25.9 ms p50 and 152 MB (default) vs 76.6 ms and 430 MB (naive), Apple M1 CPU;
+plate read 896 px vs 448 px (3.43 s vs 2.22 s, fewer foods at 448 px, Arif's laptop); fixed timer 50.8 prompts vs 7.4 on the same staged sessions (simulation); 82 + 71 checks passing;
+offline smoke test with outbound traffic blocked at OS level. Do **not** present the staged gesture numbers as accuracy.
 
 ## Backup
 A screen recording of the full script on the demo laptop, saved before the pitch and labelled **"recorded"** on screen and aloud. Use it only if the live run fails.
