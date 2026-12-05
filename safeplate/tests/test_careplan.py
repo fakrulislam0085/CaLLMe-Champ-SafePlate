@@ -270,5 +270,42 @@ class Activation(unittest.TestCase):
             self.assertNotIn(bad, src)
 
 
+class TestDemoPlan(unittest.TestCase):
+    def test_no_plan_is_active_until_the_demo_is_chosen(self):
+        self.assertIsNone(C.active(C.new_state()))
+        self.assertIsNone(C.pacing_config_kwargs(None))
+
+    def test_demo_plan_is_flagged_fictional_and_readable(self):
+        p = C.demo_plan()
+        self.assertTrue(p.demo)
+        self.assertFalse(p.is_empty())
+        self.assertEqual(p.interval_s, 20.0)
+        self.assertTrue(any("eat slowly" in i.text for i in p.pacing))
+        self.assertTrue(any(i.conditional for i in p.prohibited))      # "popcorn unless softened in milk" stays whole
+
+    def test_confirming_the_demo_drives_live_rhythm_and_is_labelled_demo(self):
+        st, err = C.confirm(C.set_draft(C.new_state(), C.demo_plan()))
+        self.assertIsNone(err)
+        a = C.active(st)
+        self.assertEqual(C.pacing_config_kwargs(a), {"min_gap_s": 20.0, "sip_after_bites": 0})
+        self.assertIn("DEMO care plan active", C.badge_html(st))
+        self.assertIn("not a real plan", C.badge_html(st))
+        self.assertIn("DEMO care plan (fictional example)", C.live_notes_html(a))
+
+    def test_an_edited_demo_is_no_longer_a_demo(self):
+        st, _ = C.confirm(C.set_draft(C.new_state(), C.demo_plan()))
+        a = C.active(st)
+        f = C.fields_of(a)
+        plan, err = C.plan_from_fields(f, a)
+        self.assertIsNone(err)
+        self.assertFalse(plan.demo)
+        st2, _ = C.confirm(st, plan)
+        self.assertNotIn("DEMO", C.badge_html(st2))
+
+    def test_clear_removes_the_demo(self):
+        st, _ = C.confirm(C.set_draft(C.new_state(), C.demo_plan()))
+        self.assertIsNone(C.active(C.clear(st)))
+
+
 if __name__ == "__main__":
     unittest.main()

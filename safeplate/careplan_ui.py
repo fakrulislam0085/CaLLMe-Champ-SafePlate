@@ -25,7 +25,9 @@ def build(live_plan, badge):
     with gr.Row(equal_height=False):
         with gr.Column():
             text = gr.Textbox(lines=9, label="Type or paste the instructions")
-            example = gr.Button("Insert a fictional example", variant="secondary")
+            with gr.Row():
+                example = gr.Button("Insert a fictional example", variant="secondary")
+                demo = gr.Button("Use the demo plan (fictional)", variant="primary")
         with gr.Column():
             img = gr.Image(sources=["upload", "webcam"], type="filepath", height=300, label="Or a photo of the printed plan (upload or webcam)")
     extract = gr.Button("Extract instructions", variant="primary")
@@ -99,6 +101,21 @@ def build(live_plan, badge):
                                 "It is now used for the plate check and Live Rhythm. Change or clear it at any time."),
                    C.review_html(a, "Active care plan (confirmed by you)"), a, C.live_notes_html(a), None, None, False)
 
+    def do_demo(st):
+        """One click: the built-in FICTIONAL plan becomes the active plan, clearly labelled DEMO. Explicit action, never automatic."""
+        cur = C.active(st)
+        if cur is not None and not cur.demo:       # never replace a real, confirmed plan with the fictional one
+            return ret(st, _banner("sp-warn", "A confirmed care plan is active",
+                                   "The demo plan was not loaded. Press “Clear everything” first if you want the demo."))
+        st2, err = C.confirm(C.set_draft(st, C.demo_plan()))
+        a = C.active(st2)
+        if err or a is None:
+            return ret(st, _banner("sp-alert", "The demo plan could not be loaded", err or ""))
+        return ret(st2, _banner("sp-info", "DEMO care plan active (a fictional example)",
+                                "It is used for the plate check and Live Rhythm exactly like a confirmed plan. It is not a real plan: "
+                                "press “Clear everything” to remove it."),
+                   C.review_html(a, "DEMO care plan (fictional example, not a real clinical record)"), a, C.live_notes_html(a), None, None, False)
+
     def do_edit(st):
         st2 = C.edit_active(st)
         if st2.get("draft") is None:
@@ -114,6 +131,7 @@ def build(live_plan, badge):
     extract.click(do_extract, [state, text, img, kind], OUT)
     confirm.click(do_confirm, [state, ack, *fields], OUT)
     edit.click(do_edit, state, OUT)
+    demo.click(do_demo, state, OUT)
     clear.click(do_clear, None, OUT)
     example.click(lambda: C.FICTIONAL_EXAMPLE, None, text)
     img.upload(lambda: "image_upload", None, kind)

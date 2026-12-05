@@ -32,7 +32,7 @@ At home these rules are easy to forget, especially when hungry, tired or alone. 
 | Find a cup, bottle, spoon or fork at the mouth | **YOLO11n** (COCO classes 39, 41, 42, 44 only) | Only 4 of 80 classes, and run on 1 frame in 3 |
 | **Decide**: bite or sip, too fast, avoid or OK | **Plain Python rules** (`Meal` class, `plate.decide`) | Health decisions must be predictable and testable, not guessed by a model |
 | Turn a decision into a sentence | **Plain Python** (`plate.explain`) | Built from the validated rows and the care-plan list; no model call and no model-written advice. An optional Qwen rewrite exists behind `SAFEPLATE_LLM_SENTENCE=1` (off) |
-| Say the reminder out loud | **Windows System.Speech** (built in, offline) | No download, no cloud voice; cached per sentence; never blocks the camera loop |
+| Say the reminder out loud | **Windows System.Speech** or **macOS `say`** (built in, offline; no voice on other systems, and the app says so) | No download, no cloud voice; cached per sentence; never blocks the camera loop |
 
 **Design rule: the models perceive, the code decides, the small LLM only explains.**
 We learned it the hard way today: in our first test Qwen *invented* advice ("moisten your food with water"). Since then it only rewrites facts the code gives it, with an example answer, and when nothing is risky the code writes the message and the LLM is not called at all.

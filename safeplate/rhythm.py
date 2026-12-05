@@ -19,7 +19,7 @@ STATE_VIEW = {   # state -> (glyph, label, css class, one-line meaning)
     P.OBSERVING: ("◉", "OBSERVING", "rh-info", "Watching for hand-to-mouth and cup-to-mouth movements."),
     P.GESTURE_IN_PROGRESS: ("▶", "GESTURE IN PROGRESS", "rh-info", "A movement toward the mouth is being observed. It is not counted yet."),
     P.GESTURE_RECORDED: ("✔", "GESTURE RECORDED (estimated)", "rh-info", "An estimated gesture was added. It is not proof of eating or swallowing."),
-    P.INTERVAL_REMINDER: ("◆", "CARE-PLAN REMINDER", "rh-warn", "A setting from your care plan applies right now."),
+    P.INTERVAL_REMINDER: ("◆", "CONFIGURED REMINDER", "rh-warn", "A configured setting applies right now."),
     P.TRACKING_UNCERTAIN: ("▲", "TRACKING UNCERTAIN", "rh-alert", "The view is not clear enough. Nothing is counted and no timing is shown until it recovers."),
     P.PAUSED: ("❚❚", "PAUSED", "rh-muted", "Paused. Nothing is observed or counted."),
 }
@@ -41,16 +41,16 @@ RHYTHM_CSS = """
 .rh-legend-box{margin:4px 0;font-size:.95rem;color:#1f1633}.rh-legend-box summary{cursor:pointer;font-weight:700}
 """
 
-# What each reminder says. Neutral: the numbers are the CARE-PLAN settings, never advice from the system.
+# What each reminder says. Neutral: the numbers are the CONFIGURED settings (the built-in example or a confirmed care plan), never advice from the system.
 def _why_lines(meal: P.Meal, why: str) -> list[str]:
     out = []
     if why in ("close", "both"):
         last = meal.intervals[-1] if meal.intervals else None
         gap = meal.cfg.min_gap_s
-        out.append(f"▲ This gesture came {last:.0f} s after the last one. Your care plan's interval is {gap:.0f} s."
-                   if last is not None and gap is not None else "▲ This gesture came sooner than your care plan's interval.")
+        out.append(f"▲ This gesture came {last:.0f} s after the last one. The configured interval is {gap:.0f} s."
+                   if last is not None and gap is not None else "▲ This gesture came sooner than the configured interval.")
     if why in ("drink", "both"):
-        out.append(f"◆ Drink reminder: your care plan asks for a drink after {meal.cfg.sip_after_bites} gestures.")
+        out.append(f"◆ Drink reminder: a drink is configured after {meal.cfg.sip_after_bites} gestures.")
     return out
 
 C = {"hand": "#0072B2", "cup": "#E69F00", "lost": "#D55E00", "reminder": "#CC79A7", "grey": "#6b7280", "ok": "#009E73"}
@@ -160,7 +160,7 @@ def banner_html(meal: P.Meal | None, now: float, *, simulation: bool = False, st
     if st not in (P.TRACKING_UNCERTAIN, P.PAUSED, P.IDLE) and p.get("state") == "ok" and meal.last_gesture_start is not None and meal.cfg.min_gap_s is not None:
         gap = meal.cfg.min_gap_s
         since = now - meal.last_gesture_start
-        extra = (f"<small>Care-plan interval {gap:.0f} s &middot; {since:.0f} s since the last gesture "
+        extra = (f"<small>Configured interval {gap:.0f} s &middot; {since:.0f} s since the last gesture "
                  "(a timer, not a sign that swallowing has finished).</small>")
     if st == P.TRACKING_UNCERTAIN:
         extra = (f'<span class="rh-why">{e(P.QUALITY_TEXT.get(meal.quality, "Tracking unavailable"))}</span>'
@@ -180,7 +180,7 @@ def counters_html(meal: P.Meal | None) -> str:
     return (f'<div class="rh-counters" role="group" aria-label="Observation counters (estimates)">'
             f'<div class="rh-counter"><span>{n[0]}</span><small>Estimated hand-to-mouth gestures</small></div>'
             f'<div class="rh-counter"><span>{n[1]}</span><small>Estimated cup-to-mouth gestures</small></div>'
-            f'<div class="rh-counter"><span>{n[2]}</span><small>Shorter than the plan\'s interval</small></div>'
+            f'<div class="rh-counter"><span>{n[2]}</span><small>Shorter than the configured interval</small></div>'
             f'<div class="rh-counter"><span>{n[3]}</span><small>Tracking interruptions</small></div></div>')
 
 

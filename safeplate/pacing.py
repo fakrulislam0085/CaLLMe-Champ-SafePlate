@@ -15,7 +15,7 @@ Safeguards (each one has a test in tests/test_pacing.py):
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 # tracking quality of one frame
 OK, NO_PERSON, MULTI_PERSON, LOW_CONFIDENCE, CAMERA_LOST = (

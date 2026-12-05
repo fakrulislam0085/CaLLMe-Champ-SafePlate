@@ -84,7 +84,7 @@ class TestReminderWording(unittest.TestCase):
         d = Driver(min_gap_s=15, sip_after_bites=0).ready()
         d.gesture(1.0); d.away(1.0); d.gesture(1.0)
         html = self._banner(d)
-        self.assertIn("CARE-PLAN REMINDER", html)
+        self.assertIn("CONFIGURED REMINDER", html)
         self.assertIn("after the last one", html)
         self.assertIn("interval is 15 s", html)
         self.assertNotIn("Drink reminder", html)
@@ -144,7 +144,7 @@ class TestWindow(unittest.TestCase):
         d.gesture(1.0); d.away(1.0); d.gesture(1.0)
         d.run(0.2, quality=P.LOW_CONFIDENCE)          # a hand crosses the face for 2 frames
         html = R.banner_html(d.m, d.t - 0.05)
-        self.assertIn("CARE-PLAN REMINDER", html)
+        self.assertIn("CONFIGURED REMINDER", html)
         self.assertNotIn("TRACKING UNCERTAIN", html)
         self.assertEqual(d.m.observation_state(d.t - 0.05), P.TRACKING_UNCERTAIN)   # the engine itself is not softened
 
