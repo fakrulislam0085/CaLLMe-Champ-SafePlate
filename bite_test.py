@@ -225,6 +225,7 @@ def diagnostics(sess):
     return {"frames_processed": sess.frames if sess else 0, "latency_ms_p50": q(0.5), "latency_ms_p95": q(0.95),
             "model_calls": dict(_PERC.calls) if _PERC else {},
             "tracking_quality_now": sess.meal.quality if sess else None,
+            "tracker_message": sess.meal.message if sess else None,
             "events_log_last5": sess.meal.events[-5:] if sess else []}
 
 
