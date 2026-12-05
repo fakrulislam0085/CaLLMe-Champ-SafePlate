@@ -85,14 +85,27 @@ So 448 px saves 57 % of the prompt tokens but misses foods, and a missed food is
 Today's help sits outside the meal: a printed sheet, a therapy session, a carer if one is free. SafePlate works **during the meal**, on the person's own laptop or tablet, and turns the therapist's rules into live, private reminders. The same rules are written as code, so a therapist can read and change them, and every decision can be explained.
 
 ## Run it (any laptop)
-From the repo root:
+Use **Python 3.10, 3.11 or 3.12** (the pinned PyTorch has no wheel for newer versions). From the repo root:
+
+**Windows (PowerShell)**: or just double-click `run_windows.bat`, which does the same
 ```
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-python bite_test.py --selftest      # 49 tests: pacing state machine, pose geometry, UI states; no camera
-python plate.py --selftest          # plate rules + every model failure, no server
-python bite_test.py                 # the app: http://127.0.0.1:7860
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python bite_test.py --selftest      # pacing state machine, pose geometry, UI states, care plan, portability: no camera
+.venv\Scripts\python plate.py --selftest          # plate rules + every model failure, no server
+.venv\Scripts\python bite_test.py                 # the app: http://127.0.0.1:7860
 ```
+**macOS / Linux**
+```
+python3.12 -m venv .venv          # or: uv venv --python 3.12 .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python bite_test.py --selftest
+.venv/bin/python plate.py --selftest
+.venv/bin/python bite_test.py     # the app: http://127.0.0.1:7860
+```
+Windows notes: the app listens on `127.0.0.1` only, so Windows Firewall does not ask anything. Allow the camera in the browser when you press **Start meal**.
+Spoken reminders use the built-in Windows voice (macOS uses its built-in `say`; on any other system the Voice options say it is unavailable). All text files the code
+reads or writes are UTF-8, and `safeplate/tests/test_portability.py` fails the self-test if that, or a hard-coded Unix path, slips back in.
 Needs:
 - **A vision model server:** Ollama with `gemma3:4b`, or LM Studio serving `qwen3-vl-4b-instruct`. With the default `SAFEPLATE_VLM=auto` the app uses Ollama if it is running with the model, otherwise LM Studio.
 - **LM Studio** with `qwen2.5-3b-instruct` for the kind sentence (optional: without it the code's own sentence is shown).
@@ -111,7 +124,8 @@ Needs:
 | `SAFEPLATE_ALLOW_NET` | off (the offline guard is on) | |
 
 Always `127.0.0.1`, never `localhost` (name lookup costs about 2 s on Windows).
-PowerShell example for Ayşe's laptop: `$env:SAFEPLATE_LM_URL="http://127.0.0.1:1235/v1"; python bite_test.py`
+PowerShell example for Ayşe's laptop: `$env:SAFEPLATE_LM_URL="http://127.0.0.1:1235/v1"; .venv\Scripts\python bite_test.py`
+macOS / Linux: `SAFEPLATE_LM_URL=http://127.0.0.1:1235/v1 .venv/bin/python bite_test.py`
 
 **Measure the plate check:** `python measure_plate.py --backend lmstudio --side 896 --runs 3 --label "<device, conditions>" photo1.jpg photo2.jpg` → median and p90 seconds, tokens, peak memory, JSON in `evidence\`.
 **Offline proof:** `python offline_guard.py plate.py photo.jpg` (or any script) → `evidence\offline_check_plate.json`. The app installs the same guard itself at start-up → `evidence\offline_check_app.json`. Today on Arif's laptop: 0 outside attempts, in the self-tests, in a real plate check against LM Studio, and while the app was serving.

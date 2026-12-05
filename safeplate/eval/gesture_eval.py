@@ -119,8 +119,8 @@ def main():
                "caveats": ["The generator and the engine were written by the same people; noise is injected but a real detector's errors are not modelled.",
                            "Decoys that the detector would report as 'not near' (forehead, hair) are fed as 'not near', so they cannot fail here."],
                "generated": time.strftime("%Y-%m-%d %H:%M:%S")}
-        (out_dir / "gesture_eval_sim.json").write_text(json.dumps(doc, indent=1))
-        with open(out_dir / "gesture_eval_sim.csv", "w", newline="") as f:
+        (out_dir / "gesture_eval_sim.json").write_text(json.dumps(doc, indent=1), encoding="utf-8")
+        with open(out_dir / "gesture_eval_sim.csv", "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f); w.writerow(["seed", "class", "annotated", "predicted", "TP", "FP", "FN", "precision", "recall", "F1", "duplicates", "timing_mae_s"])
             for r in results:
                 for cls in ("hand", "cup"):
@@ -135,7 +135,7 @@ def main():
             perc = Perception().load()
         except PerceptionUnavailable as e:
             print("PENDING: cannot run the real detector:", e); sys.exit(2)
-        truth = json.loads(Path(a.truth).read_text())
+        truth = json.loads(Path(a.truth).read_text(encoding="utf-8"))
         cap = cv2.VideoCapture(a.video); fps = cap.get(cv2.CAP_PROP_FPS) or truth.get("fps", 30)
         meal, fs, i = Meal(PacingConfig(min_gap_s=15, sip_after_bites=3)), FrameState(), 0
         while True:
@@ -148,7 +148,7 @@ def main():
         meal.update(Obs(i / fps + 2.0))
         res = evaluate(predictions(meal), truth, meal)
         doc = {"mode": "REAL RECORDING", "video": Path(a.video).name, "frames": i, "result": res, "generated": time.strftime("%Y-%m-%d %H:%M:%S")}
-        (out_dir / f"gesture_eval_{Path(a.video).stem}.json").write_text(json.dumps(doc, indent=1)); print(json.dumps(res, indent=1))
+        (out_dir / f"gesture_eval_{Path(a.video).stem}.json").write_text(json.dumps(doc, indent=1), encoding="utf-8"); print(json.dumps(res, indent=1))
         return
     ap.print_help()
 

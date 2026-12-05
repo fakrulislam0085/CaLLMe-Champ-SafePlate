@@ -19,6 +19,7 @@ import json
 import os
 import statistics
 import sys
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -80,7 +81,7 @@ def measure(photo: str, side: int, runs: int) -> dict:
 def team_model_runs() -> list[dict]:
     out = []
     for f in sorted(glob.glob(os.path.join(ROOT, "evidence", "measure_plate_lmstudio_*.json"))):
-        s = json.load(open(f))["summary"]
+        s = json.load(open(f, encoding="utf-8"))["summary"]
         out.append({"source": os.path.basename(f), "hardware_label": s["label"], "max_side_px": s["max_side"], "calls": s["calls"],
                     "seconds_median": s["seconds_median"], "seconds_p90": s["seconds_p90"],
                     "prompt_tokens_median": s["prompt_tokens_median"], "completion_tokens_median": s["completion_tokens_median"],
@@ -93,7 +94,7 @@ def projection(model_runs, bench_path):
     meals, minutes, fps = 3, 30, 10
     live = None
     if os.path.exists(bench_path):
-        rows = {r["config"]: r for r in json.load(open(bench_path))["results"]}
+        rows = {r["config"]: r for r in json.load(open(bench_path, encoding="utf-8"))["results"]}
         live = {k: round(meals * minutes * 60 * fps * rows[k]["latency_ms_p50"] / 1000) for k in rows}
     plate_s = {m["max_side_px"]: round(meals * m["seconds_median"], 1) for m in model_runs}
     return {"label": "PROJECTION (arithmetic on stated inputs, not a measurement)",
@@ -108,7 +109,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--runs", type=int, default=15); a = ap.parse_args()
     srv = HTTPServer(("127.0.0.1", 0), Stub); threading.Thread(target=srv.serve_forever, daemon=True).start()
     plate.LM_URL = f"http://127.0.0.1:{srv.server_port}/v1"
-    photo = os.path.join(os.environ.get("TMPDIR", "/tmp"), "safeplate_synth_12mp.jpg")
+    photo = os.path.join(tempfile.gettempdir(), "safeplate_synth_12mp.jpg")
     make_photo(photo)
     size_mb = round(os.path.getsize(photo) / 1e6, 2)
     plate.check(photo, backend="lmstudio", max_side=896)                 # warm-up
@@ -124,7 +125,8 @@ def main():
                                              "decide/explain run in microseconds and are inside the measured check total"} for m in mr],
            "projection": projection(mr, os.path.join(ROOT, "evidence", "bench_pipeline_arm64_darwin.json"))}
     out = os.path.join(ROOT, "evidence", "plate_overhead.json")
-    json.dump(res, open(out, "w"), indent=1)
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(res, fh, indent=1)
     print(res["label"], "|", res["input"])
     for r in rows:
         print(f"  {r['max_side_px']} px: encode {r['encode_ms_median']} ms, check total {r['check_total_ms_median']} ms (p95 {r['check_total_ms_p95']}), "

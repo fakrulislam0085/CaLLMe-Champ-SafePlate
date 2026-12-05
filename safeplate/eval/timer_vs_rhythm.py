@@ -85,9 +85,9 @@ def main():
     a = ap.parse_args()
     res = run(a.seeds, a.period)
     os.makedirs(EVID, exist_ok=True)
-    with open(os.path.join(EVID, "timer_vs_rhythm_sim.json"), "w") as f:
+    with open(os.path.join(EVID, "timer_vs_rhythm_sim.json"), "w", encoding="utf-8") as f:
         json.dump(res, f, indent=1)
-    with open(os.path.join(EVID, "timer_vs_rhythm_sim.csv"), "w", newline="") as f:
+    with open(os.path.join(EVID, "timer_vs_rhythm_sim.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["seed", "method", *res["sessions"][0]["fixed_timer"].keys()])
         for r in res["sessions"]:

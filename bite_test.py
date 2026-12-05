@@ -33,7 +33,7 @@ def selftest():
                                                            "safeplate.tests.test_render",
                                                            "safeplate.tests.test_rhythm", "safeplate.tests.test_speech_gate",
                                                            "safeplate.tests.test_theme", "safeplate.tests.test_timer_vs_rhythm", "safeplate.tests.test_careplan",
-                                                           "safeplate.tests.test_speak"])
+                                                           "safeplate.tests.test_speak", "safeplate.tests.test_portability"])
     res = unittest.TextTestRunner(verbosity=0).run(suite)
     if not res.wasSuccessful():
         sys.exit(1)

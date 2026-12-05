@@ -131,8 +131,8 @@ def main():
         "rows": rows, "generated": time.strftime("%Y-%m-%d %H:%M:%S"), "python": sys.version.split()[0]}
     out = ROOT / "evidence"
     out.mkdir(exist_ok=True)
-    (out / "gesture_sim.json").write_text(json.dumps(result, indent=1))
-    with open(out / "gesture_sim.csv", "w", newline="") as f:
+    (out / "gesture_sim.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
+    with open(out / "gesture_sim.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)

@@ -50,7 +50,7 @@ def score(plan, truth) -> dict:
 
 
 def main():
-    truth = json.load(open(os.path.join(FIX, "careplan_fictional_truth.json")))
+    truth = json.load(open(os.path.join(FIX, "careplan_fictional_truth.json"), encoding="utf-8"))
     out = {"label": "Fictional document, hand-made ground truth. Text path = deterministic parser (MEASURED, no model). Image path = real local VLM only if reachable.",
            "when": time.strftime("%Y-%m-%d %H:%M")}
     t = time.perf_counter()
@@ -68,7 +68,8 @@ def main():
                              "completion_tokens": r["completion_tokens"], "score": score(r["plan"], truth), "transcription_chars": len(r["plan"].document_text)}
     path = os.path.join(ROOT, "evidence", "careplan_extraction.json")
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    json.dump(out, open(path, "w"), indent=1, ensure_ascii=False)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(out, fh, indent=1, ensure_ascii=False)
     print(json.dumps({"text_path": out["text_path"], "image_path": out["image_path"]}, indent=1, ensure_ascii=False)[:2500])
 
 

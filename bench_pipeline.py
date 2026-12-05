@@ -121,7 +121,8 @@ def main():
     res = {"meta": meta, "results": rows}
     out = a.out or os.path.join(HERE, "evidence", f"bench_pipeline_{platform.machine().lower()}_{platform.system().lower()}.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    json.dump(res, open(out, "w"), indent=1)
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(res, fh, indent=1)
     cols = ["config", "imgsz", "det_every", "processed_fps", "capacity_fps", "latency_ms_p50", "latency_ms_p95", "dropped_pct", "peak_rss_mb",
             "cpu_cores_used_mean", "detector_calls", "pose_calls", "device"]
     print(f"{meta['machine']} {meta['platform']} | camera {a.fps} fps, {a.seconds:.0f} s per config | {meta['input']}")

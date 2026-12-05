@@ -3,11 +3,12 @@ engine, the Live Rhythm renderers, and a plate check against a LOCAL stub server
 Exit code 0 and 'SMOKE OK' only if every step worked. Run it under the Python-level guard and/or an OS-level outbound block:
 
     python offline_guard.py safeplate/eval/offline_smoke.py
-    sandbox-exec -p '(version 1)(allow default)(deny network-outbound)(allow network-outbound (remote ip "localhost:*"))' python safeplate/eval/offline_smoke.py
+    (macOS only) sandbox-exec -p '(version 1)(allow default)(deny network-outbound)(allow network-outbound (remote ip "localhost:*"))' python safeplate/eval/offline_smoke.py
 """
 import json
 import os
 import sys
+import tempfile
 import threading
 import time
 from http.server import HTTPServer
@@ -44,7 +45,7 @@ def main():
     assert res["error"] and "cannot open" in res["error"]
     import numpy as np
     from PIL import Image
-    tmp = os.path.join(os.environ.get("TMPDIR", "/tmp"), "safeplate_smoke.jpg")
+    tmp = os.path.join(tempfile.gettempdir(), "safeplate_smoke.jpg")
     Image.fromarray(np.full((200, 300, 3), 180, "uint8")).save(tmp)
     res = plate.check(tmp, backend="lmstudio")
     assert not res["error"] and res["rows"], res
