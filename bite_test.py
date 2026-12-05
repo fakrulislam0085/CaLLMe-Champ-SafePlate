@@ -311,10 +311,6 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
         summary = gr.HTML(render.summary_html(None))
     with gr.Accordion("Developer diagnostics (measured live)", open=False):
         diag = gr.JSON(label="Per-frame latency, model calls, tracking state")
-    with gr.Tab("About"):
-        # the README's diagram line is for GitHub; the in-app Markdown cannot load the local image
-        gr.Markdown("\n".join(l for l in open(os.path.join(HERE, "README.md"), encoding="utf-8").read().splitlines()
-                              if not l.startswith("![")) if os.path.exists(os.path.join(HERE, "README.md")) else "")
 
     panel_out = [banner, counters, timeline]
     start_btn.click(start, [mode, sess_state], [sess_state, *panel_out, summary, out])
