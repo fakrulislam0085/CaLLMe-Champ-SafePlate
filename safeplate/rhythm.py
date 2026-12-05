@@ -142,7 +142,7 @@ def banner_html(meal: P.Meal | None, now: float, *, simulation: bool = False, st
     g, lab, cls, why = STATE_VIEW[st]
     extra = ""
     p = meal.pacing(now)
-    if st not in (P.TRACKING_UNCERTAIN, P.PAUSED, P.IDLE) and p.get("state") == "ok" and meal.last_gesture_start is not None:
+    if st not in (P.TRACKING_UNCERTAIN, P.PAUSED, P.IDLE) and p.get("state") == "ok" and meal.last_gesture_start is not None and meal.cfg.min_gap_s is not None:
         gap = meal.cfg.min_gap_s
         since = now - meal.last_gesture_start
         extra = (f"<small>Configured interval: {gap:.0f} s &middot; {since:.0f} s since the last observed gesture. "

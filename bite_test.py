@@ -31,7 +31,7 @@ def selftest():
     suite = unittest.defaultTestLoader.loadTestsFromNames(["safeplate.tests.test_pacing", "safeplate.tests.test_vision",
                                                            "safeplate.tests.test_render",
                                                            "safeplate.tests.test_rhythm", "safeplate.tests.test_speech_gate",
-                                                           "safeplate.tests.test_theme", "safeplate.tests.test_timer_vs_rhythm"])
+                                                           "safeplate.tests.test_theme", "safeplate.tests.test_timer_vs_rhythm", "safeplate.tests.test_careplan"])
     res = unittest.TextTestRunner(verbosity=0).run(suite)
     if not res.wasSuccessful():
         sys.exit(1)
@@ -56,7 +56,7 @@ import gradio as gr  # noqa: E402
 
 import plate  # noqa: E402
 import speak  # noqa: E402  (offline voice)
-from safeplate import render, replay, rhythm, theme  # noqa: E402
+from safeplate import careplan, careplan_ui, render, replay, rhythm, theme  # noqa: E402
 from safeplate.speech_gate import SpeechGate  # noqa: E402
 from safeplate.pacing import Meal, PacingConfig  # noqa: E402
 from safeplate.vision import FrameState, Perception, PerceptionUnavailable  # noqa: E402
@@ -126,9 +126,11 @@ def get_perception():
 class Session:
     """Everything that belongs to ONE meal in ONE browser tab."""
 
-    def __init__(self, mode):
-        self.cfg = PacingConfig(min_gap_s=MIN_GAP_S, sip_after_bites=BITES_PER_SIP,
-                                require_utensil=mode.startswith("Spoon"))
+    def __init__(self, mode, plan=None):
+        # a CONFIRMED care plan replaces the built-in example setting; a draft never gets here
+        kw = careplan.pacing_config_kwargs(plan) or {"min_gap_s": MIN_GAP_S, "sip_after_bites": BITES_PER_SIP}
+        self.plan = plan
+        self.cfg = PacingConfig(require_utensil=mode.startswith("Spoon"), **kw)
         self.meal, self.fs = Meal(self.cfg), FrameState()
         self.state = "idle"            # idle | running | paused | ended
         self.lat = collections.deque(maxlen=300)
@@ -138,14 +140,15 @@ class Session:
         self.error = None
 
 
-def start(mode, sess):
+def start(mode, sess, pstate=None):
     perc, err = get_perception()
-    sess = Session(mode)
+    plan = careplan.active(pstate)
+    sess = Session(mode, plan)
     if err:
         sess.error = err
     else:
         sess.state = "running"
-    return (sess, *panels(sess), render.summary_html(None), gr.update())
+    return (sess, *panels(sess), render.summary_html(None), gr.update(), careplan.live_notes_html(plan))
 
 
 def panels(sess):
@@ -225,14 +228,17 @@ def diagnostics(sess):
             "events_log_last5": sess.meal.events[-5:] if sess else []}
 
 
-def check_plate(path):
+def check_plate(path, pstate=None):
     """Generator. Never raises: every model problem becomes an explicit state card (see safeplate.render)."""
     if path is None:
         yield render.plate_html({"error": "cannot open the photo (no photo given)"})
         return
     yield render.plate_working(plate.OLLAMA_MODEL if plate.pick_backend() == "ollama" else plate.LM_VLM)
+    plan = careplan.active(pstate)        # only a CONFIRMED plan is ever used here
     try:
-        res = plate.check(path)
+        res = plate.read_plate(path) if plan else plate.check(path)
+        if plan and not res["error"]:
+            res["rows"], res["text"], res["llm_seconds"] = plate.decide(res["foods"]), "", 0.0   # rows only feed the status; the table below is the plan's
     except Exception as e:   # plate.check never raises; belt and braces
         res = {"error": f"unexpected error ({type(e).__name__})", "rows": []}
     st = render.plate_status(res)
@@ -243,13 +249,13 @@ def check_plate(path):
                        st, "I can't check this plate. Please take the photo again."))
     load = f" (incl. {res['load_seconds']:.0f} s model loading)" if res.get("load_seconds") else ""
     stats = "" if res.get("error") else f"Plate read: {plate.stats_line(res)}{load}. The checks come from code, not from the model."
-    yield render.plate_html(res, stats)
+    yield careplan.plate_html(res, plan, stats) if plan and not res.get("error") else render.plate_html(res, stats)
 
 
 def theme_kwargs():
     t = gr.themes.Soft(primary_hue="blue", radius_size="lg",
                        font=["system-ui", "Segoe UI", "sans-serif"], font_mono=["ui-monospace", "Consolas", "monospace"])
-    return {"theme": t, "css": render.CSS + rhythm.RHYTHM_CSS + theme.THEME_CSS, "js": FIT_JS}
+    return {"theme": t, "css": render.CSS + rhythm.RHYTHM_CSS + theme.THEME_CSS + careplan.CSS, "js": FIT_JS}
 
 
 # Light theme, and scale the whole page to big screens and projectors (same fix as Arif's LabelGuard).
@@ -280,6 +286,10 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
         speak_box = gr.Checkbox(value=True, label="Speak configured reminders and tracking status (offline voice)", scale=3)
         confirm_box = gr.Checkbox(value=False, label="Also speak a short confirmation for each estimated gesture", scale=3)
     text_size.change(None, text_size, None, js=theme.TEXT_SIZE_JS)
+    plan_badge = gr.HTML(careplan.badge_html(None))
+    live_plan = gr.HTML("", render=False)      # shown in the During tab
+    with gr.Tab("Care plan"):
+        plan_state = careplan_ui.build(live_plan, plan_badge)
     with gr.Tab("1 · Before the meal"):
         with gr.Row(equal_height=True):
             with gr.Column():
@@ -287,7 +297,7 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
                 check_btn = gr.Button("Look at my plate", variant="primary")
             plate_card = gr.HTML('<div class="sp-banner sp-muted">Plate check<small>The model\'s observations will appear here, '
                                  "to be reviewed against your care plan.</small></div>")
-        check_btn.click(check_plate, photo, plate_card)
+        check_btn.click(check_plate, [photo, plan_state], plate_card)
         speak_box.change(set_speak, speak_box, None)
         confirm_box.change(set_confirm, confirm_box, None)
     with gr.Tab("2 · During the meal"):
@@ -299,6 +309,7 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
             pause_btn = gr.Button("Pause / resume")
             end_btn = gr.Button("End meal and show summary")
         banner = gr.HTML(rhythm.banner_html(None, 0))
+        live_plan.render()
         with gr.Row(equal_height=True):
             cam = gr.Image(sources=["webcam"], type="numpy", streaming=True, height=320, label="Camera")
             out = gr.Image(height=320, label="What the tracker sees (only you, never saved)")
@@ -313,7 +324,7 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
         diag = gr.JSON(label="Per-frame latency, model calls, tracking state")
 
     panel_out = [banner, counters, timeline]
-    start_btn.click(start, [mode, sess_state], [sess_state, *panel_out, summary, out])
+    start_btn.click(start, [mode, sess_state, plan_state], [sess_state, *panel_out, summary, out, live_plan])
     pause_btn.click(pause_resume, sess_state, [sess_state, *panel_out])
     end_btn.click(end_meal, sess_state, [sess_state, *panel_out, summary])
     sim_btn.click(play_simulation, None, sim_view)

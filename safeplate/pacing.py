@@ -53,7 +53,7 @@ class PacingConfig:
     stale_gap_s: float = 1.0        # no frame for this long = camera interruption
     loss_grace_s: float = 0.5       # tracking may drop this long inside a gesture (hand hides the mouth)
     arm_away_s: float = 0.5         # away-time needed before gestures are counted again
-    min_gap_s: float = 15.0         # care plan: suggested time between two bites (start to start)
+    min_gap_s: float | None = 15.0  # care plan: suggested time between two bites (start to start). None = no interval configured
     sip_after_bites: int = 3        # care plan: 0 = no sip reminder
     require_utensil: bool = False
 
@@ -245,7 +245,7 @@ class Meal:
             if self.last_gesture_start is not None:
                 gap = ev.start - self.last_gesture_start
                 self.intervals.append(round(gap, 2))
-                if gap < c.min_gap_s:
+                if c.min_gap_s is not None and gap < c.min_gap_s:
                     self.too_fast += 1
                     close = True
             self.gestures += 1
@@ -307,10 +307,10 @@ class Meal:
         if self.quality != OK:
             return {"state": "unavailable", "reason": QUALITY_TEXT.get(self.quality, "Tracking unavailable")}
         wait = 0.0
-        if self.last_gesture_start is not None:
+        if self.last_gesture_start is not None and c.min_gap_s is not None:
             wait = max(0.0, c.min_gap_s - (now - self.last_gesture_start))
         sip_due = bool(c.sip_after_bites) and self.bites_since_sip >= c.sip_after_bites
-        return {"state": "ok", "wait_s": wait, "sip_reminder_due": sip_due}
+        return {"state": "ok", "wait_s": wait, "sip_reminder_due": sip_due, "interval_configured": c.min_gap_s is not None}
 
     def summary(self) -> dict:
         iv_raw = list(self.intervals)

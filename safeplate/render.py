@@ -145,7 +145,8 @@ def summary_html(meal: Meal | None) -> str:
         ("Observation duration", f"{s['observation_duration_s']:.0f} s"),
         ("Estimated hand-to-mouth gestures", s["estimated_hand_to_mouth_gestures"]),
         ("Estimated cup-to-mouth gestures", s["estimated_cup_to_mouth_gestures"]),
-        (f"Gestures closer together than the plan's {s['plan_min_gap_s']:.0f} s gap", s["gestures_closer_than_plan_gap"]),
+        ((f"Gestures closer together than the plan's {s['plan_min_gap_s']:.0f} s gap" if s["plan_min_gap_s"] is not None
+          else "Interval reminders"), s["gestures_closer_than_plan_gap"] if s["plan_min_gap_s"] is not None else "none configured"),
         ("Median time between gestures", "not enough data" if med is None else f"{med:.0f} s"),
         ("Observed gesture intervals", ", ".join(f"{v:.0f} s" for v in ivs) if ivs else "not enough gestures"),
         ("Configured reminder events", s["configured_reminder_events"]),

@@ -1,0 +1,25 @@
+{
+ "document": "safeplate/fixtures/careplan_fictional.png",
+ "fictional": true,
+ "texture": "Soft and bite-sized",
+ "liquid": "Thin liquids are acceptable",
+ "prohibited": [
+  "nuts",
+  "dry crackers",
+  "raw carrot",
+  "popcorn unless softened in milk"
+ ],
+ "prohibited_conditional": [
+  "popcorn unless softened in milk"
+ ],
+ "pacing": [
+  "Wait at least 20 seconds between bites",
+  "Take small mouthfuls and eat slowly"
+ ],
+ "interval_s": 20.0,
+ "supervision": [
+  "Supervision: Someone should sit with the person during meals",
+  "Sit fully upright for the whole meal"
+ ],
+ "note": "Ground truth prepared by hand from the text printed on the image. IDDSI is not mentioned; none must be inferred."
+}

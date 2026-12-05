@@ -1,0 +1,41 @@
+{
+ "label": "Fictional document, hand-made ground truth. Text path = deterministic parser (MEASURED, no model). Image path = real local VLM only if reachable.",
+ "when": "2026-12-05 14:16",
+ "text_path": {
+  "seconds": 0.0014,
+  "score": {
+   "texture_exact": true,
+   "liquid_exact": true,
+   "interval_exact": true,
+   "prohibited": {
+    "got": 4,
+    "want": 4,
+    "TP": 4,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "pacing": {
+    "got": 2,
+    "want": 2,
+    "TP": 2,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "supervision": {
+    "got": 2,
+    "want": 2,
+    "TP": 2,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "conditional_preserved": true,
+   "invented_iddsi": false,
+   "warnings": []
+  }
+ },
+ "image_path": {
+  "status": "NOT RUN",
+  "reason": "cannot reach the model server at http://127.0.0.1:1234/v1 ([Errno 61] Connection refused)",
+  "note": "no local vision model reachable on this machine; nothing was simulated"
+ }
+}
