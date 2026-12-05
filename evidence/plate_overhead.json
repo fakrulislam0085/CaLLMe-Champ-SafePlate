@@ -1,0 +1,79 @@
+{
+ "label": "MEASURED overhead around a stubbed model, this machine; model numbers quoted from the team's runs (other hardware)",
+ "input": "synthetic 4032x3024 JPEG, 2.67 MB",
+ "stub_model": "instant canned answer: model time is zero here",
+ "measured_overhead": [
+  {
+   "max_side_px": 896,
+   "runs": 15,
+   "encode_ms_median": 134.9,
+   "check_total_ms_median": 133.7,
+   "check_total_ms_p95": 214.5,
+   "render_ms_median": 0.018,
+   "payload_kb": 60,
+   "payload_note": "synthetic smooth image: real photos give larger payloads",
+   "overhead_ms_median_incl_render": 133.7
+  },
+  {
+   "max_side_px": 448,
+   "runs": 15,
+   "encode_ms_median": 122.9,
+   "check_total_ms_median": 124.2,
+   "check_total_ms_p95": 129.6,
+   "render_ms_median": 0.017,
+   "payload_kb": 18,
+   "payload_note": "synthetic smooth image: real photos give larger payloads",
+   "overhead_ms_median_incl_render": 124.2
+  }
+ ],
+ "quoted_model_runs": [
+  {
+   "source": "measure_plate_lmstudio_448px_133319.json",
+   "hardware_label": "Arif's laptop (Intel Core Ultra 7, 16 GB, iGPU), LM Studio qwen3-vl-4b-instruct, contended if the app was in use (Arif's LabelGuard app on 7860 was running)",
+   "max_side_px": 448,
+   "calls": 9,
+   "seconds_median": 2.22,
+   "seconds_p90": 3.06,
+   "prompt_tokens_median": 335,
+   "completion_tokens_median": 47,
+   "peak_model_server_rss_mb": 1493
+  },
+  {
+   "source": "measure_plate_lmstudio_896px_133257.json",
+   "hardware_label": "Arif's laptop (Intel Core Ultra 7, 16 GB, iGPU), LM Studio qwen3-vl-4b-instruct, contended if the app was in use (Arif's LabelGuard app on 7860 was running)",
+   "max_side_px": 896,
+   "calls": 9,
+   "seconds_median": 3.43,
+   "seconds_p90": 4.64,
+   "prompt_tokens_median": 783,
+   "completion_tokens_median": 83,
+   "peak_model_server_rss_mb": 2049
+  }
+ ],
+ "end_to_end_estimate_ms": [
+  {
+   "max_side_px": 448,
+   "estimate_s": 2.22,
+   "how": "team-measured median (includes encode + HTTP + model) + locally measured render; decide/explain run in microseconds and are inside the measured check total"
+  },
+  {
+   "max_side_px": 896,
+   "estimate_s": 3.43,
+   "how": "team-measured median (includes encode + HTTP + model) + locally measured render; decide/explain run in microseconds and are inside the measured check total"
+  }
+ ],
+ "projection": {
+  "label": "PROJECTION (arithmetic on stated inputs, not a measurement)",
+  "assumed_routine": "3 meals/day, 1 plate check per meal, 30 min live observation per meal at 10 frames/s",
+  "plate_model_seconds_per_day_from_team_medians": {
+   "448": 6.7,
+   "896": 10.3
+  },
+  "live_pipeline_compute_seconds_per_day_from_measured_p50": {
+   "A": 4136,
+   "B": 1836,
+   "C": 1399
+  },
+  "note": "live figure = meals x minutes x 60 x fps x measured p50 latency per frame (this Mac, still frame); plate figure = meals x team-measured median seconds (Arif's laptop). Different machines, so do not add them."
+ }
+}
