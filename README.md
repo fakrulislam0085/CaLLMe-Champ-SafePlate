@@ -23,7 +23,7 @@ At home these rules are easy to forget, especially when hungry, tired or alone. 
 
 ## How it works: each model does the one job it is good at
 
-![How SafePlate works: the plate photo and the webcam are perceived by local models, plain code decides, a small model only phrases the warning, and nothing leaves the laptop](assets/workflow.png)
+![How SafePlate works. Before the meal: a photo of the plate goes to Gemma 3 4B, which names each food and its texture; code checks the therapist's list (Avoid, Ask first, OK); Qwen 2.5 3B writes one kind sentence only if needed. During the meal: the live webcam goes to YOLO11n, which finds hand, mouth and cup or spoon; code counts bites and sips and times the gaps; a reminder says "slow down" or "time for a sip". Models perceive, code decides, the small LLM only explains.](assets/how-it-works.png)
 
 | Step | Model / method | Why this one |
 |---|---|---|
