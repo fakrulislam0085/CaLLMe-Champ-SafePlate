@@ -599,7 +599,7 @@ Sit fully upright for the whole meal
 """
 
 CSS = """
-.cp-badge{border:1px solid #cfd9dc;border-left:12px solid #5b6b72;border-radius:16px;background:#fff;padding:14px 22px;font-size:1.15rem;margin:0 0 14px}
-.cp-on{border-left-color:#0b6b6e;background:#e4f2f2;color:#083d40}.cp-draft{border-left-color:#b26a00;background:#fff3d6;color:#4d3200}
-.cp-off{background:#eef1f2;color:#1d2d33}.cp-pill{display:block;margin-top:6px;font-weight:600}
+.cp-badge{border:1px solid #ddd3f2;border-left:12px solid #8a57e0;border-radius:16px;background:#fff;padding:14px 22px;font-size:1.15rem;margin:0 0 14px}
+.cp-on{border-left-color:#7c3bed;background:#ece3ff;color:#4c1d95}.cp-draft{border-left-color:#b26a00;background:#fff3d6;color:#4d3200}
+.cp-off{background:#f4effd;color:#1f1633}.cp-pill{display:block;margin-top:6px;font-weight:600}
 """

@@ -44,6 +44,10 @@ html{font-size:19px}
 html,body,gradio-app,gradio-app>.main,.app{background:#e6def6!important}
 /* no Gradio footer ("Use via API / Built with Gradio / Settings"), and no stray horizontal scrollbar on the folding panels */
 footer{display:none!important}
+/* settings row: three separate cards with a clear gap, same width as the header */
+#sp-settings{gap:18px!important;margin:0 0 18px!important;padding:0!important;background:transparent!important;border:none!important;box-shadow:none!important;flex-wrap:wrap!important}
+#sp-settings>*{border:1px solid #ddd3f2!important;border-radius:18px!important;background:#ffffff!important;box-shadow:0 2px 10px rgba(31,22,51,.06)!important;padding:16px 20px!important;min-width:240px!important;overflow:hidden!important}
+#sp-settings>* .block,#sp-settings>* fieldset{border:none!important;box-shadow:none!important;background:transparent!important;padding:0!important;margin:0!important}
 #sp-diag,.sp-acc{overflow:hidden!important}
 #sp-diag .label-wrap,.sp-acc .label-wrap{overflow:hidden!important}
 #sp-diag .json-holder,#sp-diag pre{overflow-x:auto;max-width:100%}

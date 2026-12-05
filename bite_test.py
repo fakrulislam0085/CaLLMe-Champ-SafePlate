@@ -280,7 +280,7 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
                **(_KW if _BLOCKS_TAKES_THEME else {})) as demo:
     sess_state = gr.State(None)
     gr.HTML(theme.hero_html())
-    with gr.Row(equal_height=True):
+    with gr.Row(equal_height=True, elem_id="sp-settings"):
         text_size = gr.Radio(["Normal", "Large", "Extra large"], value="Normal", label="Text size", scale=2)
         speak_box = gr.Checkbox(value=True, label="Speak configured reminders and tracking status (offline voice)", scale=3)
         confirm_box = gr.Checkbox(value=False, label="Also speak a short confirmation for each estimated gesture", scale=3)
