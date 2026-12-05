@@ -65,8 +65,8 @@ from safeplate.vision import FrameState, Perception, PerceptionUnavailable  # no
 
 SPEAK = speak.available()      # False where no offline voice exists: never pretend to speak
 # Neutral wording. The interval and the drink reminder are the CARE-PLAN settings above, not advice from the system.
-SAY = {"short_interval": "Shorter than the configured interval.",
-       "reminder": "Drink reminder, as configured.",
+SAY = {"short_interval": "Let's slow down a little. Swallow first, then take the next bite.",
+       "reminder": "Time for a sip of water.",
        "gesture": "Gesture recorded.", "cup": "Cup gesture recorded.",
        "lost": "Tracking unavailable.", "summary": "Meal ended."}
 speak.warm(list(SAY.values()))
@@ -205,8 +205,10 @@ def play_simulation():
 def process(frame, sess, show_overlay):
     """One camera frame. Only does work while a meal is running; always uses the newest frame.
     Returns the overlay image only: the status panels are refreshed by the 0.5 s timer from engine state."""
+    # The session is changed in place and NOT returned: a frame queued before "Start meal" carried the old
+    # (None) session and, written back, wiped the new meal, so the tracker image never appeared.
     if frame is None or sess is None or sess.state != "running" or _PERC is None:
-        return gr.update(), sess
+        return gr.update()
     t0 = time.monotonic()
     obs, img = _PERC.observe(frame, t0, sess.fs, draw=bool(show_overlay))
     with sess.lock:
@@ -214,7 +216,7 @@ def process(frame, sess, show_overlay):
         sess.frames += 1
         maybe_speak(sess, t0)
     sess.lat.append(time.monotonic() - t0)
-    return (img if img is not None else gr.update()), sess
+    return img if img is not None else gr.update()
 
 
 def tick(sess):
@@ -287,7 +289,9 @@ def check_plate(path, pstate=None):
 def theme_kwargs():
     t = gr.themes.Soft(primary_hue="violet", radius_size="lg",
                        font=["system-ui", "Segoe UI", "sans-serif"], font_mono=["ui-monospace", "Consolas", "monospace"])
-    return {"theme": t, "css": render.CSS + rhythm.RHYTHM_CSS + theme.THEME_CSS + careplan.CSS, "js": FIT_JS}
+    # Gradio fades gr.HTML to opacity .2 while an update is pending: with the 0.5 s timer the panels blinked
+    no_blink = ".html-container.pending{opacity:1 !important;transition:none !important}"
+    return {"theme": t, "css": render.CSS + rhythm.RHYTHM_CSS + theme.THEME_CSS + careplan.CSS + no_blink, "js": FIT_JS}
 
 
 # Light theme, and scale the whole page to big screens and projectors (same fix as Arif's LabelGuard).
@@ -364,7 +368,7 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
     pause_btn.click(pause_resume, sess_state, [sess_state, *panel_out])
     end_btn.click(end_meal, sess_state, [sess_state, *panel_out, summary])
     sim_btn.click(play_simulation, None, sim_view)
-    cam.stream(process, [cam, sess_state, overlay], [out, sess_state], stream_every=0.1, time_limit=None,
+    cam.stream(process, [cam, sess_state, overlay], out, stream_every=0.1, time_limit=None,
                concurrency_limit=1, concurrency_id="infer", show_progress="hidden")
     gr.Timer(0.5).tick(tick, sess_state, [*panel_out, diag], show_progress="hidden")
 

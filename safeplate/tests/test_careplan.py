@@ -182,8 +182,8 @@ class Model(unittest.TestCase):
     def test_8_unavailable_vlm(self):
         old = plate.LM_URL
         plate.LM_URL = "http://127.0.0.1:9/v1"
-        try:
-            r = C.extract_image(self.img, "image_upload", backend="lmstudio", timeout=2)
+        try:   # 10 s: Windows retries a refused port for ~2 s, so 2 s timed out before "refused"
+            r = C.extract_image(self.img, "image_upload", backend="lmstudio", timeout=10)
         finally:
             plate.LM_URL = old
         self.assertIsNone(r["plan"]); self.assertIn("cannot reach", r["error"])

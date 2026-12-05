@@ -41,16 +41,24 @@ RHYTHM_CSS = """
 .rh-legend-box{margin:4px 0;font-size:.95rem;color:#1f1633}.rh-legend-box summary{cursor:pointer;font-weight:700}
 """
 
-# What each reminder says. Neutral: the numbers are the CONFIGURED settings (the built-in example or a confirmed care plan), never advice from the system.
+# What each reminder says: a short, friendly line in big letters, and the care-plan numbers in small letters
+# underneath (the numbers are the CARE-PLAN settings, not advice invented by the system).
+HEADLINE = {"close": "Let's slow down a little",
+            "drink": "Time for a sip of water",
+            "both": "Let's slow down, and have a sip of water"}
+
+
 def _why_lines(meal: P.Meal, why: str) -> list[str]:
     out = []
     if why in ("close", "both"):
         last = meal.intervals[-1] if meal.intervals else None
         gap = meal.cfg.min_gap_s
-        out.append(f"▲ This gesture came {last:.0f} s after the last one. The configured interval is {gap:.0f} s."
-                   if last is not None and gap is not None else "▲ This gesture came sooner than the configured interval.")
+        out.append(f"Take a breath and swallow first. That bite came {last:.0f} s after the last one; "
+                   f"the plan suggests {gap:.0f} s."
+                   if last is not None and gap is not None else
+                   "Take a breath and swallow first. That bite came sooner than the plan suggests.")
     if why in ("drink", "both"):
-        out.append(f"◆ Drink reminder: a drink is configured after {meal.cfg.sip_after_bites} gestures.")
+        out.append(f"A small sip helps. The plan suggests a drink every {meal.cfg.sip_after_bites} bites.")
     return out
 
 C = {"hand": "#0072B2", "cup": "#E69F00", "lost": "#D55E00", "reminder": "#CC79A7", "grey": "#6b7280", "ok": "#009E73"}
@@ -166,10 +174,11 @@ def banner_html(meal: P.Meal | None, now: float, *, simulation: bool = False, st
         extra = (f'<span class="rh-why">{e(P.QUALITY_TEXT.get(meal.quality, "Tracking unavailable"))}</span>'
                  "<small>Nothing is counted until the view is clear again.</small>")
     if st == P.INTERVAL_REMINDER:
-        lines = _why_lines(meal, meal.reminder_why(now))
-        if lines:    # say WHICH reminder, in the big line; the label above stays generic
-            return (f'{sim}<div class="rh-banner {cls}" role="alert" aria-live="assertive"><b>{g} {lab}</b>'
-                    + "".join(f'<span class="rh-why">{e(x)}</span>' for x in lines) + "</div>")
+        why_k = meal.reminder_why(now)
+        lines = _why_lines(meal, why_k)
+        if lines:    # the friendly sentence IS the big line; the care-plan numbers sit underneath, small
+            return (f'{sim}<div class="rh-banner {cls}" role="alert" aria-live="assertive"><b>{e(HEADLINE[why_k])}</b>'
+                    + "".join(f'<small>{e(x)}</small>' for x in lines) + "</div>")
     role = 'role="alert" aria-live="assertive"' if st == P.TRACKING_UNCERTAIN else 'role="status" aria-live="polite"'
     return (f'{sim}<div class="rh-banner {cls}" {role}><b>{g} {lab}</b>'
             f'<small>{e(why)}</small>{extra}</div>')

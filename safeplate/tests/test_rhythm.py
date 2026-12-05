@@ -84,10 +84,10 @@ class TestReminderWording(unittest.TestCase):
         d = Driver(min_gap_s=15, sip_after_bites=0).ready()
         d.gesture(1.0); d.away(1.0); d.gesture(1.0)
         html = self._banner(d)
-        self.assertIn("CONFIGURED REMINDER", html)
+        self.assertIn("slow down a little", html)
         self.assertIn("after the last one", html)
-        self.assertIn("interval is 15 s", html)
-        self.assertNotIn("Drink reminder", html)
+        self.assertIn("suggests 15 s", html)
+        self.assertNotIn("sip of water", html)
         self.assertEqual(d.m.reminder_why(d.t - 0.5), "close")
 
     def test_drink_reminder_banner_is_distinct_from_the_short_gap_one(self):
@@ -96,8 +96,8 @@ class TestReminderWording(unittest.TestCase):
         for _ in range(3):
             d.gesture(1.0); d.away(2.0)
         html = self._banner(d)
-        self.assertIn("Drink reminder", html)
-        self.assertIn("after 3 gestures", html)
+        self.assertIn("sip of water", html)
+        self.assertIn("every 3 bites", html)
         self.assertNotIn("after the last one", html)
         self.assertEqual(d.m.reminder_why(d.t - 0.5), "drink")
 
@@ -144,7 +144,7 @@ class TestWindow(unittest.TestCase):
         d.gesture(1.0); d.away(1.0); d.gesture(1.0)
         d.run(0.2, quality=P.LOW_CONFIDENCE)          # a hand crosses the face for 2 frames
         html = R.banner_html(d.m, d.t - 0.05)
-        self.assertIn("CONFIGURED REMINDER", html)
+        self.assertIn("slow down a little", html)
         self.assertNotIn("TRACKING UNCERTAIN", html)
         self.assertEqual(d.m.observation_state(d.t - 0.05), P.TRACKING_UNCERTAIN)   # the engine itself is not softened
 

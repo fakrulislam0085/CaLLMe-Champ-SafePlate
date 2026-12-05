@@ -58,6 +58,7 @@ AVOID = {
     "cracker": ("dry and crumbly", "soft bread without crust"),
     "crisp": ("dry and crunchy", "mashed potato"),
     "chip": ("dry and crunchy", "mashed potato"),
+    "fries": ("dry and crunchy", "mashed potato"),
     "toast": ("dry and crunchy", "soft bread without crust"),
     "popcorn": ("dry pieces that scatter in the mouth", "a soft dessert"),
     "rice": ("loose grains are hard to control", "risotto or rice pudding"),

@@ -58,6 +58,17 @@ class TestGeometry(unittest.TestCase):
         xy, c = person(wrist_dy=150)
         self.assertFalse(v.mouth_geometry(xy, c, self.cfg)[1])
 
+    def test_fingers_at_mouth_count_even_when_the_wrist_is_low(self):
+        xy, c = person(wrist_dy=95)                             # wrist under the chin: 0.95 sw, too far by itself
+        self.assertFalse(v.mouth_geometry(xy, c, v.VisionConfig(hand_ext=0))[1])
+        xy[v.L_EL] = (100, 300)                                 # forearm pointing up at the face
+        self.assertTrue(v.mouth_geometry(xy, c, self.cfg)[1])
+
+    def test_hand_resting_on_the_table_is_not_at_the_mouth(self):
+        xy, c = person(wrist_dy=200, wrist_dx=-60)              # hand low, forearm flat on the table
+        xy[v.L_EL] = (-100, 300)
+        self.assertFalse(v.mouth_geometry(xy, c, self.cfg)[1])
+
     def test_wrist_above_nose_is_not_a_bite(self):
         xy, c = person(wrist_dy=-20)                           # forehead
         self.assertFalse(v.mouth_geometry(xy, c, self.cfg)[1])
@@ -105,12 +116,36 @@ class TestObs(unittest.TestCase):
         st.last_drink_t = 9.0
         o, _ = self.obs([], now=9.5, st=st)
         self.assertTrue(o.drink)
-        o, _ = self.obs([], now=11.0, st=st)
+        o, _ = self.obs([], now=9.0 + v.VisionConfig().drink_memory_s + 0.5, st=st)
         self.assertFalse(o.drink)
 
     def test_spoon_sets_utensil(self):
         o, _ = self.obs([(90, 80, 130, 130, 44)])
         self.assertTrue(o.utensil)
+
+
+class TestHiddenNose(unittest.TestCase):
+    """A bottle in front of the face hides the nose: keep tracking from the shoulders, but not forever."""
+
+    def _kp(self, nose_conf):
+        xy = np.zeros((17, 2), np.float32); conf = np.zeros(17, np.float32)
+        xy[v.L_SH], xy[v.R_SH], xy[v.NOSE] = (100, 200), (200, 200), (150, 120)
+        conf[v.L_SH] = conf[v.R_SH] = 0.9; conf[v.NOSE] = nose_conf
+        return xy, conf
+
+    def test_hidden_nose_is_restored_from_the_shoulders(self):
+        cfg, st = v.VisionConfig(), v.FrameState()
+        v.fill_hidden_nose(*self._kp(0.9), 0.0, st, cfg)
+        xy, conf = v.fill_hidden_nose(*self._kp(0.05), 2.0, st, cfg)
+        self.assertGreaterEqual(conf[v.NOSE], cfg.kp_conf)
+        self.assertTrue(np.allclose(xy[v.NOSE], (150, 120)))
+        self.assertEqual(v.mouth_geometry(xy, conf, cfg)[0], OK)
+
+    def test_memory_expires(self):
+        cfg, st = v.VisionConfig(), v.FrameState()
+        v.fill_hidden_nose(*self._kp(0.9), 0.0, st, cfg)
+        xy, conf = v.fill_hidden_nose(*self._kp(0.05), cfg.nose_memory_s + 1, st, cfg)
+        self.assertEqual(v.mouth_geometry(xy, conf, cfg)[0], LOW_CONFIDENCE)
 
 
 class TestPerception(unittest.TestCase):
@@ -133,12 +168,13 @@ class TestPerception(unittest.TestCase):
         o, _ = self.mk([p1, p2]).observe(self.frame, 1.0, v.FrameState())
         self.assertEqual((o.quality, o.near), (OK, True))
 
-    def test_detector_runs_one_frame_in_three(self):
+    def test_detector_runs_one_frame_in_n(self):
         p = (*person(), [0, 0, 100, 200])
         per, st = self.mk([p]), v.FrameState()
-        for i in range(9):
+        n = per.cfg.det_every
+        for i in range(3 * n):
             per.observe(self.frame, float(i), st)
-        self.assertEqual((per.calls["pose"], per.calls["det"]), (9, 3))
+        self.assertEqual((per.calls["pose"], per.calls["det"]), (3 * n, 3))
 
     def test_missing_frame_is_camera_lost(self):
         o, _ = self.mk([]).observe(None, 1.0, v.FrameState())
