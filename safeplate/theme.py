@@ -44,6 +44,9 @@ html{font-size:19px}
 html,body,gradio-app,gradio-app>.main,.app{background:#e6def6!important}
 /* no Gradio footer ("Use via API / Built with Gradio / Settings"), and no stray horizontal scrollbar on the folding panels */
 footer{display:none!important}
+/* the 0.5 s Timer and the camera stream update panels all the time: Gradio would fade them to 20% and blink
+   them while each update is pending (even with show_progress="hidden"). Keep them steady. */
+.gradio-container .pending{opacity:1!important;animation:none!important}
 /* every text field must look like a field: visible border and a light tint, purple when focused */
 .gradio-container textarea,.gradio-container input[type=text],.gradio-container input[type=number],.gradio-container input[type=search]{border:2px solid #9a8fb5!important;background:#faf8ff!important;border-radius:12px!important;box-shadow:inset 0 1px 2px rgba(31,22,51,.06)!important;color:#1f1633!important}
 .gradio-container textarea:focus,.gradio-container input[type=text]:focus,.gradio-container input[type=number]:focus{border-color:#7c3bed!important;background:#ffffff!important}
@@ -123,6 +126,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sp-table tr:last-child td,.sp-table tr:last-child th{border-bottom:none!important}
 .sp-table th{background:#f4effd!important;color:var(--sp-ink)!important;font-weight:700}
 .sp-table caption{caption-side:top;text-align:left;font-weight:700;padding:0 0 10px;color:var(--sp-muted)}
+#sp-plate-card{min-width:0!important;max-width:100%!important;overflow-x:auto!important}
 .sp-table td:first-child{font-weight:700;width:22%}.sp-table th:nth-child(2){width:27%}
 .sp-tag{border-radius:999px!important;padding:5px 14px!important;font-size:1rem}
 .sp-note{font-size:1.02rem!important;color:var(--sp-muted)!important}

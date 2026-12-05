@@ -330,11 +330,11 @@ with gr.Blocks(title="SafePlate", analytics_enabled=False, delete_cache=(120, 90
     with gr.Tab("Care plan"):
         plan_state = careplan_ui.build(live_plan, plan_badge)
     with gr.Tab("1 · Before the meal"):
-        with gr.Row(equal_height=True):
-            with gr.Column():
-                photo = gr.Image(sources=["webcam", "upload"], type="filepath", height=320, label="Photo of the plate")
-                check_btn = gr.Button("Look at my plate", variant="primary")
-            plate_card = gr.HTML('<div class="sp-banner sp-muted">Plate check<small>The model\'s observations will appear here, '
+        # photo on top, results full width below: a 4-column table does not fit in half the page (it spilled under the photo)
+        with gr.Column():
+            photo = gr.Image(sources=["webcam", "upload"], type="filepath", height=320, label="Photo of the plate")
+            check_btn = gr.Button("Look at my plate", variant="primary")
+            plate_card = gr.HTML(elem_id="sp-plate-card", value='<div class="sp-banner sp-muted">Plate check<small>The model\'s observations will appear here, '
                                  "to be reviewed against your care plan.</small></div>")
         check_btn.click(check_plate, [photo, plan_state], plate_card)
         speak_box.change(set_speak, speak_box, None)
