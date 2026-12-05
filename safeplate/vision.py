@@ -187,7 +187,45 @@ class Perception:
                         f"Missing model file {fname} (looked in {where}). Copy it there before the demo "
                         "(SafePlate never downloads during use).")
                 setattr(self, attr, YOLO(str(p)))
+                self._try_openvino(attr, fname, YOLO)
         return self
+
+    # On Intel laptops the built-in GPU runs these models ~6x faster than PyTorch on the CPU (5 Dec, Arif's
+    # Core Ultra 7 256V: 47 -> 7 ms per frame, pose 320 + detector 640 every 2nd frame). Used only when an
+    # OpenVINO export with the SAME image size exists next to the .pt and an Intel GPU is present; any failure
+    # keeps the PyTorch model. SAFEPLATE_YOLO_BACKEND=torch forces the old path.
+    _kw = None
+
+    def _try_openvino(self, attr, fname, YOLO):
+        if self._kw is None:
+            self._kw = {"_pose": {}, "_det": {}}
+            self.backend = {"_pose": "torch-cpu", "_det": "torch-cpu"}
+        if os.environ.get("SAFEPLATE_YOLO_BACKEND", "auto").lower() == "torch":
+            return
+        size = self.cfg.imgsz if attr == "_pose" else self.cfg.det_imgsz
+        stem = fname[:-3]
+        try:
+            import openvino, yaml
+            if not any(d.startswith("GPU") for d in openvino.Core().available_devices):
+                return
+            dirs = [self.dir] if self.dir else [str(d) for d in weight_dirs()]
+            for base in dirs:
+                for name in (f"{stem}_{size}_openvino_model", f"{stem}_openvino_model"):   # ultralytics needs the _openvino_model suffix
+                    d = os.path.join(base, name)
+                    meta = os.path.join(d, "metadata.yaml")
+                    if not os.path.exists(meta):
+                        continue
+                    with open(meta, encoding="utf-8") as fh:
+                        if list(yaml.safe_load(fh).get("imgsz", [])) != [size, size]:
+                            continue
+                    m = YOLO(d, task="pose" if attr == "_pose" else "detect")
+                    m(np.zeros((480, 640, 3), np.uint8), imgsz=size, verbose=False, device="intel:gpu")  # warm-up
+                    setattr(self, attr, m)
+                    self._kw[attr] = {"device": "intel:gpu"}
+                    self.backend[attr] = f"openvino-gpu ({name})"
+                    return
+        except Exception:
+            return   # keep the PyTorch model
 
     def observe(self, frame_rgb: np.ndarray, now: float, st: FrameState, draw: bool = True):
         """-> (Obs, annotated RGB frame or None). `now` must be time.monotonic()."""
@@ -196,12 +234,13 @@ class Perception:
         cfg = self.cfg
         bgr = np.ascontiguousarray(frame_rgb[..., ::-1])
         with self._lock:
-            r = self._pose(bgr, imgsz=cfg.imgsz, verbose=False)[0]
+            kw = self._kw or {"_pose": {}, "_det": {}}
+            r = self._pose(bgr, imgsz=cfg.imgsz, verbose=False, **kw["_pose"])[0]
             self.calls["pose"] += 1
             run_det = st.frame_no % cfg.det_every == 0
             if run_det:
                 lo = min(cfg.det_conf, cfg.utensil_conf)
-                d = self._det(bgr, imgsz=cfg.det_imgsz, classes=list(DRINKS + UTENSILS), conf=lo, verbose=False)[0]
+                d = self._det(bgr, imgsz=cfg.det_imgsz, classes=list(DRINKS + UTENSILS), conf=lo, verbose=False, **kw["_det"])[0]
                 self.calls["det"] += 1
         if run_det:
             # cups keep the normal threshold; only spoons/forks are accepted at the lower one
